@@ -1,0 +1,83 @@
+.orders-page table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+.orders-page th,
+.orders-page td {
+    border: 1px solid #ddd;
+    padding: 12px;
+    text-align: center;
+}
+
+.orders-page th {
+    background-color: #f2f2f2;
+    color: #333;
+}
+
+.status-PROCESSING {
+    color: #17a2b8;
+    font-weight: bold;
+}
+
+.status-DELIVERING {
+    color: #ff8c00;
+    font-weight: bold;
+}
+
+.status-DELIVERED {
+    color: #28a745;
+    font-weight: bold;
+}
+
+.status-CANCELLED {
+    color: #6c757d;
+    font-weight: bold;
+}
+
+.orders-page .empty-orders {
+    text-align: center;
+    font-size: 18px;
+    color: #666;
+    margin-top: 50px;
+}
+
+.orders-page .btn-update {
+    display: inline-block;
+    padding: 6px 12px;
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.orders-page .btn-view {
+    display: inline-block;
+    padding: 6px 12px;
+    background-color: #007bff;
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+}
+
+.orders-page select {
+    padding: 5px;
+}
+
+.order-product-images {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.order-product-img {
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}

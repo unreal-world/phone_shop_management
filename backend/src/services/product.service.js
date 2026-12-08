@@ -1,0 +1,152 @@
+const fs = require('fs');
+const path = require('path');
+const Product = require('../models/Product');
+const AppError = require('../utils/AppError');
+const { isNonEmpty, isNonNegativeNumber, isValidObjectId } = require('../utils/validators');
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const removeLocalFile = (imagePath) => {
+  if (!imagePath || !imagePath.startsWith('/uploads/products/')) return;
+  const fullPath = path.join(__dirname, '../..', imagePath);
+  fs.unlink(fullPath, () => {});
+};
+
+const cleanupUploadedFile = (file) => {
+  if (file && file.path) {
+    fs.unlink(file.path, () => {});
+  }
+};
+
+const validateProductFields = ({ productName, brand, price, description, stockQuantity }) => {
+  if (!isNonEmpty(productName)) {
+    throw new AppError('Tên sản phẩm không được để trống!', 400);
+  }
+  if (!isNonEmpty(brand)) {
+    throw new AppError('Hãng sản xuất không được để trống!', 400);
+  }
+  if (!isNonNegativeNumber(price)) {
+    throw new AppError('Giá bán không hợp lệ!', 400);
+  }
+  if (!isNonEmpty(description)) {
+    throw new AppError('Mô tả sản phẩm không được để trống!', 400);
+  }
+  if (!isNonNegativeNumber(stockQuantity)) {
+    throw new AppError('Số lượng tồn kho không hợp lệ!', 400);
+  }
+};
+
+const getProducts = async ({ keyword, sort, isAdmin }) => {
+  const filter = {};
+  if (!isAdmin) {
+    filter.isDeleted = false;
+  }
+
+  if (isNonEmpty(keyword)) {
+    filter.productName = { $regex: escapeRegex(keyword.trim()), $options: 'i' };
+  }
+
+  let sortOption = { _id: -1 };
+  if (sort === 'price_asc') {
+    sortOption = { price: 1 };
+  } else if (sort === 'price_desc') {
+    sortOption = { price: -1 };
+  }
+
+  return Product.find(filter).sort(sortOption);
+};
+
+const getProductById = async (id) => {
+  if (!isValidObjectId(id)) {
+    throw new AppError('ID sản phẩm không hợp lệ!', 400);
+  }
+
+  const product = await Product.findById(id);
+  if (!product) {
+    throw new AppError('Không tìm thấy sản phẩm!', 404);
+  }
+  return product;
+};
+
+const createProduct = async (body, file) => {
+  try {
+    validateProductFields(body);
+
+    if (!file) {
+      throw new AppError('Hình ảnh sản phẩm là bắt buộc khi thêm sản phẩm mới!', 400);
+    }
+
+    const product = await Product.create({
+      productName: body.productName.trim(),
+      brand: body.brand.trim(),
+      price: Number(body.price),
+      stockQuantity: Number(body.stockQuantity),
+      description: body.description.trim(),
+      image: `/uploads/products/${file.filename}`,
+      isDeleted: false,
+    });
+
+    return product;
+  } catch (err) {
+    cleanupUploadedFile(file);
+    throw err;
+  }
+};
+
+const updateProduct = async (id, body, file) => {
+  try {
+    if (!isValidObjectId(id)) {
+      throw new AppError('ID sản phẩm không hợp lệ!', 400);
+    }
+
+    validateProductFields(body);
+
+    const product = await Product.findById(id);
+    if (!product) {
+      throw new AppError('Không tìm thấy sản phẩm!', 404);
+    }
+
+    const oldImage = product.image;
+
+    product.productName = body.productName.trim();
+    product.brand = body.brand.trim();
+    product.price = Number(body.price);
+    product.stockQuantity = Number(body.stockQuantity);
+    product.description = body.description.trim();
+
+    if (file) {
+      product.image = `/uploads/products/${file.filename}`;
+    }
+
+    await product.save();
+
+    if (file && oldImage) {
+      removeLocalFile(oldImage);
+    }
+
+    return product;
+  } catch (err) {
+    cleanupUploadedFile(file);
+    throw err;
+  }
+};
+
+const softDeleteProduct = async (id) => {
+  if (!isValidObjectId(id)) {
+    throw new AppError('ID sản phẩm không hợp lệ!', 400);
+  }
+
+  const product = await Product.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
+  if (!product) {
+    throw new AppError('Không tìm thấy sản phẩm!', 404);
+  }
+  return product;
+};
+
+module.exports = {
+  getProducts,
+  getProductById,
+  createProduct,
+  updateProduct,
+  softDeleteProduct,
+};

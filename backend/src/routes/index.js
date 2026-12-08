@@ -1,0 +1,27 @@
+const express = require('express');
+
+const authRoutes = require('./auth.routes');
+const userRoutes = require('./user.routes');
+const productRoutes = require('./product.routes');
+const cartRoutes = require('./cart.routes');
+const orderRoutes = require('./order.routes');
+const statisticsRoutes = require('./statistics.routes');
+
+const router = express.Router();
+
+router.get('/health', (req, res) => {
+  res.json({
+    success: true,
+    message: 'PhoneStore API is running',
+    data: null,
+  });
+});
+
+router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
+router.use('/products', productRoutes);
+router.use('/cart', cartRoutes);
+router.use('/orders', orderRoutes);
+router.use('/statistics', statisticsRoutes);
+
+module.exports = router;

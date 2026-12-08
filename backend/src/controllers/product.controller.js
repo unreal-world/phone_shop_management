@@ -1,0 +1,61 @@
+const asyncHandler = require('../utils/asyncHandler');
+const productService = require('../services/product.service');
+
+const getProducts = asyncHandler(async (req, res) => {
+  const isAdmin = Boolean(req.user && req.user.role === 'ADMIN');
+  const products = await productService.getProducts({
+    keyword: req.query.keyword,
+    sort: req.query.sort,
+    isAdmin,
+  });
+
+  res.json({
+    success: true,
+    message: 'Lấy danh sách sản phẩm thành công.',
+    data: products,
+  });
+});
+
+const getProductById = asyncHandler(async (req, res) => {
+  const product = await productService.getProductById(req.params.id);
+  res.json({
+    success: true,
+    message: 'Lấy thông tin sản phẩm thành công.',
+    data: product,
+  });
+});
+
+const createProduct = asyncHandler(async (req, res) => {
+  const product = await productService.createProduct(req.body, req.file);
+  res.status(201).json({
+    success: true,
+    message: 'Thêm sản phẩm thành công!',
+    data: product,
+  });
+});
+
+const updateProduct = asyncHandler(async (req, res) => {
+  const product = await productService.updateProduct(req.params.id, req.body, req.file);
+  res.json({
+    success: true,
+    message: 'Cập nhật sản phẩm thành công!',
+    data: product,
+  });
+});
+
+const deleteProduct = asyncHandler(async (req, res) => {
+  const product = await productService.softDeleteProduct(req.params.id);
+  res.json({
+    success: true,
+    message: 'Đã xóa sản phẩm thành công!',
+    data: product,
+  });
+});
+
+module.exports = {
+  getProducts,
+  getProductById,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+};
