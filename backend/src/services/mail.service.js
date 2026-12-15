@@ -1,4 +1,44 @@
-const { createTransporter, getMailFrom } = require('../config/mail');
+const { createTransporter, getMailConfig, isPlaceholder } = require('../config/mail');
+
+const sendEmailViaBrevoApi = async ({ apiKey, fromEmail, toEmail, subject, htmlContent }) => {
+  try {
+    console.log(
+      `[MAIL] Đang gửi email qua Brevo HTTPS REST API (Port 443) đến: ${toEmail} qua ${fromEmail}`
+    );
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'api-key': apiKey,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: {
+          name: 'Phone Store',
+          email: fromEmail,
+        },
+        to: [{ email: toEmail }],
+        subject,
+        htmlContent,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+
+    const responseBody = await response.text();
+    if (response.status === 200 || response.status === 201) {
+      console.log(
+        `[MAIL] Đã gửi email thành công qua Brevo REST API đến: ${toEmail} (Response: ${responseBody})`
+      );
+      return true;
+    }
+
+    console.error(`[MAIL] Brevo API trả về status ${response.status}: ${responseBody}`);
+    return false;
+  } catch (error) {
+    console.error(`[MAIL] Lỗi gửi email qua Brevo HTTPS API:`, error.message);
+    return false;
+  }
+};
 
 const sendResetPasswordEmail = async (user, token) => {
   const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').trim().replace(/\/+$/, '');
@@ -19,28 +59,36 @@ const sendResetPasswordEmail = async (user, token) => {
     <p>Trân trọng,<br><b>Phone Store Team</b></p>
   </div>`;
 
-  const mailUser = process.env.MAIL_USER;
-  const mailPass = process.env.MAIL_PASS;
-  const isConfigured =
-    mailUser &&
-    mailPass &&
-    !mailUser.includes('your_login') &&
-    !mailPass.includes('your_smtp_key');
+  const { user: mailUser, pass: mailPass, brevoApiKey, from: fromEmail } = getMailConfig();
 
-  if (!isConfigured) {
-    console.log(`[MAIL DEV] SMTP chưa cấu hình. Link đặt lại mật khẩu cho ${user.email}: ${resetUrl}`);
+  if (!isPlaceholder(brevoApiKey)) {
+    const sentViaApi = await sendEmailViaBrevoApi({
+      apiKey: brevoApiKey,
+      fromEmail,
+      toEmail: user.email,
+      subject,
+      htmlContent,
+    });
+    if (sentViaApi) {
+      return true;
+    }
+  }
+
+  const isSmtpConfigured = !isPlaceholder(mailUser) && !isPlaceholder(mailPass);
+  if (!isSmtpConfigured) {
+    console.log(`[MAIL DEV] SMTP/Brevo chưa cấu hình. Link đặt lại mật khẩu cho ${user.email}: ${resetUrl}`);
     return false;
   }
 
   try {
     const transporter = createTransporter();
     await transporter.sendMail({
-      from: getMailFrom(),
+      from: fromEmail,
       to: user.email,
       subject,
       html: htmlContent,
     });
-    console.log(`[MAIL] Đã gửi email đặt lại mật khẩu đến: ${user.email}`);
+    console.log(`[MAIL] Đã gửi email đặt lại mật khẩu (SMTP) đến: ${user.email}`);
     return true;
   } catch (error) {
     console.error(`[MAIL ERROR] Lỗi gửi email đến ${user.email}:`, error.message);
