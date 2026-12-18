@@ -3,18 +3,41 @@ const path = require('path');
 const Product = require('../models/Product');
 const AppError = require('../utils/AppError');
 const { isNonEmpty, isNonNegativeNumber, isValidObjectId } = require('../utils/validators');
+const {
+  isCloudinaryConfigured,
+  uploadImageBuffer,
+  deleteCloudinaryImageByUrl,
+} = require('../config/cloudinary');
+
+const uploadDir = path.join(__dirname, '../../uploads/products');
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const removeLocalFile = (imagePath) => {
-  if (!imagePath || !imagePath.startsWith('/uploads/products/')) return;
-  const fullPath = path.join(__dirname, '../..', imagePath);
-  fs.unlink(fullPath, () => {});
+const saveImageLocally = async (file) => {
+  await fs.promises.mkdir(uploadDir, { recursive: true });
+  const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
+  const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+  const fullPath = path.join(uploadDir, uniqueName);
+  await fs.promises.writeFile(fullPath, file.buffer);
+  return `/uploads/products/${uniqueName}`;
 };
 
-const cleanupUploadedFile = (file) => {
-  if (file && file.path) {
-    fs.unlink(file.path, () => {});
+const saveProductImage = async (file) => {
+  if (isCloudinaryConfigured()) {
+    return uploadImageBuffer(file);
+  }
+  return saveImageLocally(file);
+};
+
+const removeImage = async (imagePath) => {
+  if (!imagePath) return;
+  if (imagePath.startsWith('/uploads/products/')) {
+    const fullPath = path.join(__dirname, '../..', imagePath);
+    fs.unlink(fullPath, () => {});
+    return;
+  }
+  if (imagePath.includes('res.cloudinary.com')) {
+    await deleteCloudinaryImageByUrl(imagePath);
   }
 };
 
@@ -69,6 +92,7 @@ const getProductById = async (id) => {
 };
 
 const createProduct = async (body, file) => {
+  let uploadedImageUrl = null;
   try {
     validateProductFields(body);
 
@@ -76,24 +100,29 @@ const createProduct = async (body, file) => {
       throw new AppError('Hình ảnh sản phẩm là bắt buộc khi thêm sản phẩm mới!', 400);
     }
 
+    uploadedImageUrl = await saveProductImage(file);
+
     const product = await Product.create({
       productName: body.productName.trim(),
       brand: body.brand.trim(),
       price: Number(body.price),
       stockQuantity: Number(body.stockQuantity),
       description: body.description.trim(),
-      image: `/uploads/products/${file.filename}`,
+      image: uploadedImageUrl,
       isDeleted: false,
     });
 
     return product;
   } catch (err) {
-    cleanupUploadedFile(file);
+    if (uploadedImageUrl) {
+      await removeImage(uploadedImageUrl);
+    }
     throw err;
   }
 };
 
 const updateProduct = async (id, body, file) => {
+  let uploadedImageUrl = null;
   try {
     if (!isValidObjectId(id)) {
       throw new AppError('ID sản phẩm không hợp lệ!', 400);
@@ -115,18 +144,21 @@ const updateProduct = async (id, body, file) => {
     product.description = body.description.trim();
 
     if (file) {
-      product.image = `/uploads/products/${file.filename}`;
+      uploadedImageUrl = await saveProductImage(file);
+      product.image = uploadedImageUrl;
     }
 
     await product.save();
 
-    if (file && oldImage) {
-      removeLocalFile(oldImage);
+    if (uploadedImageUrl && oldImage) {
+      await removeImage(oldImage);
     }
 
     return product;
   } catch (err) {
-    cleanupUploadedFile(file);
+    if (uploadedImageUrl) {
+      await removeImage(uploadedImageUrl);
+    }
     throw err;
   }
 };

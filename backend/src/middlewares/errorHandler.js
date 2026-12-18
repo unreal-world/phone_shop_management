@@ -8,7 +8,7 @@ const errorHandler = (err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     statusCode = 400;
     if (err.code === 'LIMIT_FILE_SIZE') {
-      message = 'Kích thước hình ảnh vượt quá giới hạn 2MB!';
+      message = 'Kích thước hình ảnh vượt quá giới hạn 5MB!';
     } else {
       message = `Lỗi tải lên tệp: ${err.message}`;
     }
