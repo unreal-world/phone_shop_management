@@ -107,7 +107,7 @@ export default function ResetPasswordPage() {
           <p className="auth-subtitle">Nhập mật khẩu mới cho tài khoản của bạn</p>
         </div>
 
-        <Alert type="error" message={error} />
+        <Alert type="error" message={error} onClose={() => setError('')} />
 
         {checking ? (
           <div className="loading-state" style={{ padding: '24px 0' }}>

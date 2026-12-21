@@ -14,7 +14,7 @@ export default function CartPage() {
   const { items, loading, updateCartItem, removeCartItem, clearLocalCart } = useCart();
   const navigate = useNavigate();
   const qtyTimersRef = useRef({});
-  const hasDiscountPreviewRef = useRef(false);
+  const appliedCodeRef = useRef('');
 
   const [quantities, setQuantities] = useState({});
   const [addresses, setAddresses] = useState([]);
@@ -29,15 +29,12 @@ export default function CartPage() {
   const [paymentMethod, setPaymentMethod] = useState('COD');
   const [discountCode, setDiscountCode] = useState('');
   const [discountPreview, setDiscountPreview] = useState(null);
+  const [promoFeedback, setPromoFeedback] = useState('');
   const [discountError, setDiscountError] = useState('');
 
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    hasDiscountPreviewRef.current = Boolean(discountPreview);
-  }, [discountPreview]);
 
   useEffect(() => {
     const map = {};
@@ -50,11 +47,41 @@ export default function CartPage() {
   }, [items]);
 
   useEffect(() => {
+    if (items.length === 0 || !appliedCodeRef.current) {
+      setDiscountPreview(null);
+      return;
+    }
+
+    let active = true;
+    cartApi
+      .previewDiscount(appliedCodeRef.current)
+      .then((res) => {
+        if (active) {
+          setDiscountPreview(res.data?.data || null);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [items]);
+
+  useEffect(() => {
     const timers = qtyTimersRef.current;
     return () => {
       Object.values(timers).forEach((t) => clearTimeout(t));
     };
   }, []);
+
+  useEffect(() => {
+    if (!promoFeedback && !discountError) return;
+    const timer = setTimeout(() => {
+      setPromoFeedback('');
+      setDiscountError('');
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [promoFeedback, discountError]);
 
   useEffect(() => {
     if (user) {
@@ -90,14 +117,6 @@ export default function CartPage() {
     setErrorMessage('');
     try {
       await updateCartItem(productId, nextQty);
-      if (hasDiscountPreviewRef.current) {
-        try {
-          const previewRes = await cartApi.previewDiscount(discountCode.trim());
-          setDiscountPreview(previewRes.data?.data || null);
-        } catch {
-          setDiscountPreview(null);
-        }
-      }
     } catch (err) {
       setQuantities((prev) => ({ ...prev, [productId]: fallbackQty }));
       setErrorMessage(getErrorMessage(err, 'Không thể cập nhật số lượng.'));
@@ -158,7 +177,6 @@ export default function CartPage() {
     }
     try {
       await removeCartItem(productId);
-      setDiscountPreview(null);
     } catch (err) {
       setErrorMessage(getErrorMessage(err, 'Không thể xóa sản phẩm khỏi giỏ hàng.'));
     }
@@ -166,11 +184,17 @@ export default function CartPage() {
 
   const handlePreviewDiscount = async () => {
     setDiscountError('');
+    setPromoFeedback('');
+    const code = discountCode.trim();
+    appliedCodeRef.current = code;
     try {
-      const res = await cartApi.previewDiscount(discountCode.trim());
-      setDiscountPreview(res.data?.data || null);
+      const res = await cartApi.previewDiscount(code);
+      const data = res.data?.data || null;
+      setDiscountPreview(data);
+      if (data?.description) {
+        setPromoFeedback(data.description);
+      }
     } catch {
-      setDiscountPreview(null);
       setDiscountError('Không thể kiểm tra mã giảm giá.');
     }
   };
@@ -233,6 +257,14 @@ export default function CartPage() {
     0
   );
 
+  const hasDiscount = Boolean(discountPreview && discountPreview.saved > 0);
+  const displaySaved = hasDiscount
+    ? discountPreview.rawTotal === liveRawTotal
+      ? discountPreview.saved
+      : Math.min(liveRawTotal, discountPreview.saved)
+    : 0;
+  const displayFinalTotal = Math.max(0, liveRawTotal - displaySaved);
+
   return (
     <div className="app-shell">
       <Header />
@@ -248,7 +280,7 @@ export default function CartPage() {
           </Link>
         </div>
 
-        <Alert type="error" message={errorMessage} />
+        <Alert type="error" message={errorMessage} onClose={() => setErrorMessage('')} />
 
         {loading ? (
           <div className="loading-state">
@@ -362,8 +394,31 @@ export default function CartPage() {
               </div>
 
               <div className="cart-summary-bar">
-                <span className="cart-summary-label">Tạm tính</span>
-                <span className="cart-summary-total">{formatVND(liveRawTotal)}</span>
+                <div className="cart-summary-row">
+                  <span className="cart-summary-label">Tạm tính</span>
+                  <span className={hasDiscount ? 'cart-summary-subtotal' : 'cart-summary-total'}>
+                    {formatVND(liveRawTotal)}
+                  </span>
+                </div>
+
+                {hasDiscount && (
+                  <>
+                    <div className="cart-summary-row cart-summary-row--discount">
+                      <div className="cart-summary-discount-info">
+                        <span className="cart-summary-label">Giảm giá</span>
+                        <span className="cart-discount-tag">{discountPreview.description}</span>
+                      </div>
+                      <span className="cart-summary-discount-val">-{formatVND(displaySaved)}</span>
+                    </div>
+
+                    <div className="cart-summary-divider" />
+
+                    <div className="cart-summary-row">
+                      <span className="cart-summary-final-label">Tổng thanh toán</span>
+                      <span className="cart-summary-total">{formatVND(displayFinalTotal)}</span>
+                    </div>
+                  </>
+                )}
               </div>
             </section>
 
@@ -531,6 +586,12 @@ export default function CartPage() {
                         placeholder="VD: SALE10, GIAM200K..."
                         value={discountCode}
                         onChange={(e) => setDiscountCode(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handlePreviewDiscount();
+                          }
+                        }}
                       />
                       <button
                         type="button"
@@ -545,36 +606,13 @@ export default function CartPage() {
                       <div className="discount-box discount-box--error">{discountError}</div>
                     )}
 
-                    {discountPreview && (
+                    {promoFeedback && (
                       <div
                         className={`discount-box ${
-                          discountPreview.saved > 0
-                            ? 'discount-box--applied'
-                            : 'discount-box--neutral'
+                          hasDiscount ? 'discount-box--applied' : 'discount-box--neutral'
                         }`}
                       >
-                        {discountPreview.saved > 0 ? (
-                          <>
-                            <div>
-                              <strong>{discountPreview.description}</strong>
-                            </div>
-                            <div>
-                              Tiết kiệm:{' '}
-                              <strong>
-                                {Math.round(discountPreview.saved).toLocaleString('vi-VN')}đ
-                              </strong>
-                            </div>
-                            <div>
-                              Tổng thanh toán:{' '}
-                              <strong>
-                                {Math.round(discountPreview.discountedTotal).toLocaleString('vi-VN')}
-                                đ
-                              </strong>
-                            </div>
-                          </>
-                        ) : (
-                          <div>{discountPreview.description}</div>
-                        )}
+                        <strong>{promoFeedback}</strong>
                       </div>
                     )}
                   </div>

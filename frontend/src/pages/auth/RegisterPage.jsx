@@ -105,10 +105,10 @@ export default function RegisterPage() {
             </svg>
           </div>
           <h2>Tạo tài khoản mới</h2>
-          <p className="auth-subtitle">Đăng ký để mua sắm và nhận ưu đãi thành viên tại PhoneStore</p>
+          <p className="auth-subtitle">Đăng ký tài khoản để mua sắm nhanh chóng tại PhoneStore</p>
         </div>
 
-        <Alert type="error" message={serverError} />
+        <Alert type="error" message={serverError} onClose={() => setServerError('')} />
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="auth-form-group">

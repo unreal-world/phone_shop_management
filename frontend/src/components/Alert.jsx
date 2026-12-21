@@ -1,11 +1,58 @@
-export default function Alert({ type = 'error', message }) {
-  if (!message) return null;
+import { useEffect, useRef, useState } from 'react';
+
+export default function Alert({ type = 'error', message, duration = 3000, onClose }) {
+  const [visible, setVisible] = useState(Boolean(message));
+  const [fading, setFading] = useState(false);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!message) {
+      setVisible(false);
+      setFading(false);
+      return;
+    }
+
+    setVisible(true);
+    setFading(false);
+
+    if (!duration || duration <= 0) return;
+
+    const fadeDelay = Math.max(0, duration - 250);
+    const fadeTimer = setTimeout(() => {
+      setFading(true);
+    }, fadeDelay);
+
+    const hideTimer = setTimeout(() => {
+      setVisible(false);
+      setFading(false);
+      onCloseRef.current?.();
+    }, duration);
+
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
+    };
+  }, [message, duration]);
+
+  if (!message || !visible) return null;
 
   const isSuccess = type === 'success';
 
+  const handleDismiss = () => {
+    setVisible(false);
+    setFading(false);
+    onCloseRef.current?.();
+  };
+
   return (
     <div
-      className={`ui-alert ${isSuccess ? 'ui-alert--success' : 'ui-alert--error'}`}
+      className={`ui-alert ${isSuccess ? 'ui-alert--success' : 'ui-alert--error'}${
+        fading ? ' ui-alert--fading' : ''
+      }`}
       role="alert"
     >
       {isSuccess ? (
@@ -38,7 +85,15 @@ export default function Alert({ type = 'error', message }) {
           <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
       )}
-      <span>{message}</span>
+      <span className="ui-alert-text">{message}</span>
+      <button
+        type="button"
+        className="ui-alert-close"
+        onClick={handleDismiss}
+        aria-label="Đóng thông báo"
+      >
+        ×
+      </button>
     </div>
   );
 }

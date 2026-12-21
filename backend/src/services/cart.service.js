@@ -105,14 +105,20 @@ const removeItem = async (userId, productId) => {
 
 const previewDiscount = async (user, code) => {
   const { rawTotal } = await getCart(user._id);
-  const strategy = DiscountStrategySelector.select(code, user);
+  const cleanCode = typeof code === 'string' ? code.trim() : '';
+  const strategy = DiscountStrategySelector.select(cleanCode, user);
   const discountedTotal = strategy.applyDiscount(rawTotal);
+  const saved = rawTotal - discountedTotal;
+  const description =
+    cleanCode.length > 0 && saved === 0
+      ? 'Mã giảm giá không hợp lệ hoặc không tồn tại!'
+      : strategy.getDescription();
 
   return {
     rawTotal,
     discountedTotal,
-    saved: rawTotal - discountedTotal,
-    description: strategy.getDescription(),
+    saved,
+    description,
   };
 };
 

@@ -1,11 +1,11 @@
 const PercentageDiscountStrategy = require('./PercentageDiscountStrategy');
 const FixedAmountDiscountStrategy = require('./FixedAmountDiscountStrategy');
-const MemberDiscountStrategy = require('./MemberDiscountStrategy');
 const NoDiscountStrategy = require('./NoDiscountStrategy');
 
 class DiscountStrategySelector {
+  // eslint-disable-next-line no-unused-vars
   static select(discountCode, user) {
-    // Ưu tiên 1: Mã giảm giá do người dùng nhập
+    // Chỉ áp dụng giảm giá khi người dùng nhập mã voucher hợp lệ
     if (discountCode && typeof discountCode === 'string' && discountCode.trim().length > 0) {
       switch (discountCode.trim().toUpperCase()) {
         case 'SALE10':
@@ -17,14 +17,8 @@ class DiscountStrategySelector {
         case 'GIAM500K':
           return new FixedAmountDiscountStrategy(500000.0);
         default:
-          // Mã không hợp lệ -> tiếp tục kiểm tra ưu đãi thành viên
-          break;
+          return new NoDiscountStrategy();
       }
-    }
-
-    // Ưu tiên 2: Ưu đãi thành viên tự động (role CUSTOMER)
-    if (user && user.role === 'CUSTOMER') {
-      return new MemberDiscountStrategy();
     }
 
     // Mặc định: Không giảm giá

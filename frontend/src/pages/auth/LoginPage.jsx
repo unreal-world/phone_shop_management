@@ -68,8 +68,8 @@ export default function LoginPage() {
           <p className="auth-subtitle">Chào mừng bạn quay lại PhoneStore</p>
         </div>
 
-        <Alert type="error" message={error} />
-        <Alert type="success" message={success} />
+        <Alert type="error" message={error} onClose={() => setError('')} />
+        <Alert type="success" message={success} onClose={() => setSuccess('')} />
 
         <form onSubmit={handleSubmit}>
           <div className="auth-form-group">

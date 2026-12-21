@@ -237,8 +237,8 @@ export default function HomePage() {
           )}
         </section>
 
-        <Alert type="success" message={successMessage} />
-        <Alert type="error" message={errorMessage} />
+        <Alert type="success" message={successMessage} onClose={() => setSuccessMessage('')} />
+        <Alert type="error" message={errorMessage} onClose={() => setErrorMessage('')} />
 
         {loading ? (
           <div className="loading-state">

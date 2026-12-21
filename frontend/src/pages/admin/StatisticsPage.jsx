@@ -300,7 +300,7 @@ export default function StatisticsPage() {
           </div>
         </div>
 
-        <Alert type="error" message={error} />
+        <Alert type="error" message={error} onClose={() => setError('')} />
 
         {loading ? (
           <div className="loading-state">

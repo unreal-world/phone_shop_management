@@ -168,7 +168,7 @@ export default function ProductFormPage() {
           </div>
 
           <div className="product-form-body">
-            <Alert type="error" message={error} />
+            <Alert type="error" message={error} onClose={() => setError('')} />
 
             {loading ? (
               <div className="loading-state" style={{ padding: '32px 0' }}>

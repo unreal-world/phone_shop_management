@@ -94,8 +94,8 @@ export default function ProfilePage() {
           </div>
 
           <div className="profile-body">
-            <Alert type="error" message={error} />
-            <Alert type="success" message={success} />
+            <Alert type="error" message={error} onClose={() => setError('')} />
+            <Alert type="success" message={success} onClose={() => setSuccess('')} />
 
             <form onSubmit={handleSubmit}>
               <h3 className="profile-section-title">Thông tin cá nhân</h3>

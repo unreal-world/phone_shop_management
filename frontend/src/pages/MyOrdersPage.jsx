@@ -56,7 +56,7 @@ export default function MyOrdersPage() {
           </Link>
         </div>
 
-        <Alert type="error" message={error} />
+        <Alert type="error" message={error} onClose={() => setError('')} />
 
         {loading ? (
           <div className="loading-state">
