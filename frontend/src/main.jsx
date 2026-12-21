@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './assets/css/theme.css';
 import './assets/css/home.css';
 import './assets/css/auth.css';
 import './assets/css/product-form.css';

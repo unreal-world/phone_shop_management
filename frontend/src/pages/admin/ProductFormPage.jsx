@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import Header from '../../components/Header';
 import Alert from '../../components/Alert';
 import productApi from '../../api/productApi';
 import { getImageUrl, getErrorMessage } from '../../utils/format';
@@ -18,10 +19,21 @@ export default function ProductFormPage() {
   });
   const [currentImage, setCurrentImage] = useState('');
   const [imageFile, setImageFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
   const [imageError, setImageError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(!isAdd);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!imageFile) {
+      setPreviewUrl('');
+      return;
+    }
+    const objectUrl = URL.createObjectURL(imageFile);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [imageFile]);
 
   useEffect(() => {
     if (isAdd) {
@@ -128,150 +140,180 @@ export default function ProductFormPage() {
     }
   };
 
+  const shownImage = previewUrl || (currentImage ? getImageUrl(currentImage) : '');
+
   return (
-    <div className="auth-page">
-      <div className="product-form-container">
-        <h2>{isAdd ? '➕ Thêm sản phẩm mới' : '🛠️ Cập nhật sản phẩm'}</h2>
+    <div className="app-shell">
+      <Header />
 
-        <Alert type="error" message={error} variant="auth" />
+      <main className="page-container">
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">{isAdd ? 'Thêm sản phẩm mới' : 'Cập nhật sản phẩm'}</h1>
+            <p className="page-subtitle">
+              {isAdd
+                ? 'Điền thông tin chi tiết để đưa sản phẩm mới lên cửa hàng'
+                : 'Chỉnh sửa thông tin, giá bán, tồn kho hoặc hình ảnh sản phẩm'}
+            </p>
+          </div>
+          <Link to="/" className="back-link">
+            ← Quay lại danh sách
+          </Link>
+        </div>
 
-        {loading ? (
-          <p className="subtitle">Đang tải thông tin sản phẩm...</p>
-        ) : (
-          <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="productName">
-                Tên sản phẩm <span className="required">*</span>
-              </label>
-              <input
-                type="text"
-                id="productName"
-                name="productName"
-                value={form.productName}
-                onChange={handleChange}
-                placeholder="Nhập tên sản phẩm"
-                required
-              />
-            </div>
+        <div className="product-form-card">
+          <div className="product-form-header">
+            <h2>{isAdd ? 'Thông tin sản phẩm mới' : `Chỉnh sửa: ${form.productName || 'Sản phẩm'}`}</h2>
+            <p>Các trường có dấu * là bắt buộc</p>
+          </div>
 
-            <div className="form-group">
-              <label htmlFor="brand">
-                Hãng sản xuất <span className="required">*</span>
-              </label>
-              <input
-                type="text"
-                id="brand"
-                name="brand"
-                value={form.brand}
-                onChange={handleChange}
-                placeholder="Nhập hãng sản xuất (VD: Apple, Samsung...)"
-                required
-              />
-            </div>
+          <div className="product-form-body">
+            <Alert type="error" message={error} />
 
-            <div className="form-group">
-              <label htmlFor="price">
-                Giá bán (VNĐ) <span className="required">*</span>
-              </label>
-              <input
-                type="number"
-                id="price"
-                name="price"
-                step="0.01"
-                min="0"
-                value={form.price}
-                onChange={handleChange}
-                placeholder="Nhập giá bán"
-                required
-              />
-            </div>
+            {loading ? (
+              <div className="loading-state" style={{ padding: '32px 0' }}>
+                <div className="spinner" />
+                <span>Đang tải thông tin sản phẩm...</span>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit}>
+                <div className="product-form-grid">
+                  <div className="product-form-full">
+                    <label htmlFor="productName" className="field-label">
+                      Tên sản phẩm <span className="field-required">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="productName"
+                      name="productName"
+                      className="form-input"
+                      value={form.productName}
+                      onChange={handleChange}
+                      placeholder="VD: iPhone 15 Pro Max 256GB"
+                      required
+                    />
+                  </div>
 
-            <div className="form-group">
-              <label htmlFor="description">
-                Mô tả sản phẩm <span className="required">*</span>
-              </label>
-              <textarea
-                id="description"
-                name="description"
-                rows="4"
-                value={form.description}
-                onChange={handleChange}
-                placeholder="Nhập mô tả chi tiết sản phẩm..."
-                required
-              />
-            </div>
+                  <div>
+                    <label htmlFor="brand" className="field-label">
+                      Hãng sản xuất <span className="field-required">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="brand"
+                      name="brand"
+                      className="form-input"
+                      value={form.brand}
+                      onChange={handleChange}
+                      placeholder="VD: Apple, Samsung, Xiaomi..."
+                      required
+                    />
+                  </div>
 
-            <div className="form-group">
-              <label htmlFor="stockQuantity">
-                Số lượng tồn kho <span className="required">*</span>
-              </label>
-              <input
-                type="number"
-                id="stockQuantity"
-                name="stockQuantity"
-                min="0"
-                value={form.stockQuantity}
-                onChange={handleChange}
-                placeholder="Nhập số lượng trong kho"
-                required
-              />
-            </div>
+                  <div>
+                    <label htmlFor="stockQuantity" className="field-label">
+                      Số lượng tồn kho <span className="field-required">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      id="stockQuantity"
+                      name="stockQuantity"
+                      className="form-input"
+                      min="0"
+                      value={form.stockQuantity}
+                      onChange={handleChange}
+                      placeholder="Nhập số lượng trong kho"
+                      required
+                    />
+                  </div>
 
-            <div className="form-group">
-              <label htmlFor="productImage">
-                Hình ảnh sản phẩm {isAdd && <span className="required">*</span>}
-              </label>
-              <input
-                type="file"
-                id="productImage"
-                name="productImage"
-                accept="image/*"
-                onChange={handleFileChange}
-                required={isAdd}
-              />
-              {!isAdd && (
-                <>
-                  <p
-                    className="hint-text"
-                    style={{ color: 'rgba(255, 255, 255, 0.5)', fontSize: '13px', marginTop: '5px' }}
-                  >
-                    (Để trống nếu không muốn thay đổi ảnh hiện tại)
-                  </p>
-                  {currentImage && (
-                    <div style={{ marginTop: '10px', textAlign: 'center' }}>
-                      <img
-                        src={getImageUrl(currentImage)}
-                        alt={form.productName}
-                        style={{
-                          maxHeight: '120px',
-                          objectFit: 'contain',
-                          borderRadius: '8px',
-                          background: '#fff',
-                          padding: '6px',
-                        }}
+                  <div className="product-form-full">
+                    <label htmlFor="price" className="field-label">
+                      Giá bán (VNĐ) <span className="field-required">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      id="price"
+                      name="price"
+                      className="form-input"
+                      step="0.01"
+                      min="0"
+                      value={form.price}
+                      onChange={handleChange}
+                      placeholder="Nhập giá bán (VD: 19990000)"
+                      required
+                    />
+                  </div>
+
+                  <div className="product-form-full">
+                    <label htmlFor="description" className="field-label">
+                      Mô tả sản phẩm <span className="field-required">*</span>
+                    </label>
+                    <textarea
+                      id="description"
+                      name="description"
+                      className="form-textarea"
+                      rows="4"
+                      value={form.description}
+                      onChange={handleChange}
+                      placeholder="Nhập mô tả cấu hình, màn hình, camera, pin..."
+                      required
+                    />
+                  </div>
+
+                  <div className="product-form-full">
+                    <label htmlFor="productImage" className="field-label">
+                      Hình ảnh sản phẩm {isAdd && <span className="field-required">*</span>}
+                    </label>
+                    <div className="upload-dropzone">
+                      <input
+                        type="file"
+                        id="productImage"
+                        name="productImage"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        required={isAdd}
                       />
+                      {!isAdd && (
+                        <p className="field-hint" style={{ marginBottom: 0 }}>
+                          Để trống nếu không muốn thay đổi hình ảnh hiện tại (tối đa 2MB).
+                        </p>
+                      )}
+                      {shownImage && (
+                        <div className="image-preview-box">
+                          <img src={shownImage} alt={form.productName || 'Xem trước'} />
+                          <div className="image-preview-meta">
+                            <strong>{imageFile ? imageFile.name : 'Hình ảnh hiện tại'}</strong>
+                            <span>
+                              {imageFile
+                                ? `${Math.round(imageFile.size / 1024)} KB`
+                                : 'Đang sử dụng cho sản phẩm này'}
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </>
-              )}
-              {imageError && <div className="client-error">{imageError}</div>}
-            </div>
+                    {imageError && <div className="field-error">{imageError}</div>}
+                  </div>
+                </div>
 
-            <div className="form-actions">
-              <button type="submit" className="btn-save" disabled={submitting}>
-                {submitting
-                  ? 'Đang lưu...'
-                  : isAdd
-                  ? '💾 Thêm sản phẩm'
-                  : '💾 Lưu thay đổi'}
-              </button>
-              <Link to="/" className="btn-cancel">
-                ← Hủy
-              </Link>
-            </div>
-          </form>
-        )}
-      </div>
+                <div className="product-form-actions">
+                  <Link to="/" className="btn btn-secondary">
+                    Hủy
+                  </Link>
+                  <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
+                    {submitting
+                      ? 'Đang lưu...'
+                      : isAdd
+                      ? 'Thêm sản phẩm'
+                      : 'Lưu thay đổi'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

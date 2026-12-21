@@ -19,6 +19,7 @@ export default function HomePage() {
 
   const [keywordInput, setKeywordInput] = useState(keywordParam);
   const [products, setProducts] = useState([]);
+  const [latestPhones, setLatestPhones] = useState([]);
   const [loading, setLoading] = useState(true);
   const [successMessage, setSuccessMessage] = useState(location.state?.successMessage || '');
   const [errorMessage, setErrorMessage] = useState(location.state?.errorMessage || '');
@@ -42,7 +43,11 @@ export default function HomePage() {
       if (keywordParam.trim()) params.keyword = keywordParam.trim();
       if (sortParam) params.sort = sortParam;
       const res = await productApi.getAll(params);
-      setProducts(res.data?.data || []);
+      const list = res.data?.data || [];
+      setProducts(list);
+      if (!keywordParam.trim() && !sortParam) {
+        setLatestPhones(list.filter((p) => !p.isDeleted && p.image).slice(0, 3));
+      }
     } catch (err) {
       setErrorMessage(getErrorMessage(err, 'Không thể tải danh sách sản phẩm.'));
     } finally {
@@ -53,6 +58,22 @@ export default function HomePage() {
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts, isAdmin]);
+
+  useEffect(() => {
+    if (!keywordParam.trim() && !sortParam) return;
+    let active = true;
+    productApi
+      .getAll({})
+      .then((res) => {
+        if (!active) return;
+        const list = res.data?.data || [];
+        setLatestPhones(list.filter((p) => !p.isDeleted && p.image).slice(0, 3));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [keywordParam, sortParam, isAdmin]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -109,330 +130,255 @@ export default function HomePage() {
     }
   };
 
+  const showcasePhones =
+    latestPhones.length > 0
+      ? latestPhones
+      : products.filter((p) => !p.isDeleted && p.image).slice(0, 3);
+
   return (
-    <div className="store-page">
+    <div className="app-shell">
       <Header />
 
-      <div className="main-content">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '15px',
-          }}
-        >
-          <h2 style={{ margin: 0 }}>Danh sách sản phẩm</h2>
-          {(!isAuthenticated || !isAdmin) && (
-            <Link
-              to="/cart"
-              style={{
-                textDecoration: 'none',
-                color: '#ff8c00',
-                fontWeight: 'bold',
-                fontSize: '18px',
-              }}
-            >
-              🛒 Giỏ hàng của bạn
-            </Link>
-          )}
-        </div>
+      <main className="page-container">
+        <section className="hero-banner">
+          <div className="hero-content">
+            <h1 className="hero-title" style={{ margin: 0 }}>
+              {isAdmin
+                ? 'Quản lý kho điện thoại PhoneStore'
+                : 'Khám phá smartphone mới nhất tại PhoneStore'}
+            </h1>
+          </div>
 
-        <div style={{ marginBottom: '20px' }}>
-          <form
-            onSubmit={handleSearchSubmit}
-            style={{
-              display: 'flex',
-              gap: '10px',
-              maxWidth: '750px',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-            }}
-          >
-            <input
-              type="text"
-              name="keyword"
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              placeholder="Tìm kiếm sản phẩm theo tên..."
-              style={{
-                flex: 1,
-                minWidth: '200px',
-                padding: '10px',
-                border: '1px solid #ccc',
-                borderRadius: '4px',
-              }}
-            />
+          {showcasePhones.length > 0 && (
+            <div className="hero-showcase" aria-label="Các mẫu điện thoại mới nhất">
+              {showcasePhones.map((phone, idx) => (
+                <div
+                  key={phone._id}
+                  className={`hero-phone-card${idx === 1 ? ' hero-phone-card--featured' : ''}`}
+                  title={phone.productName}
+                >
+                  <div className="hero-phone-img-wrap">
+                    <img src={getImageUrl(phone.image)} alt={phone.productName} />
+                  </div>
+                  <span className="hero-phone-name">{phone.productName}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="catalog-toolbar" aria-label="Tìm kiếm và bộ lọc">
+          <form onSubmit={handleSearchSubmit} className="search-filter-form">
+            <div className="search-input-wrap">
+              <span className="search-input-icon" aria-hidden="true">
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </span>
+              <input
+                type="text"
+                name="keyword"
+                className="form-input"
+                value={keywordInput}
+                onChange={(e) => setKeywordInput(e.target.value)}
+                placeholder="Tìm kiếm sản phẩm theo tên..."
+              />
+            </div>
 
             <select
               name="sort"
+              className="form-select sort-select"
               value={sortParam}
               onChange={handleSortChange}
-              style={{
-                padding: '10px 12px',
-                border: '1px solid #ccc',
-                borderRadius: '4px',
-                background: '#fff',
-                cursor: 'pointer',
-                fontSize: '14px',
-              }}
             >
-              <option value="">-- Sắp xếp --</option>
+              <option value="">Sắp xếp: Mặc định</option>
               <option value="price_asc">Giá: Thấp → Cao</option>
               <option value="price_desc">Giá: Cao → Thấp</option>
             </select>
 
-            <button
-              type="submit"
-              style={{
-                padding: '10px 20px',
-                backgroundColor: '#007bff',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
-            >
+            <button type="submit" className="btn btn-primary">
               Tìm kiếm
             </button>
 
             {(keywordParam || sortParam) && (
-              <button
-                type="button"
-                onClick={handleClearFilter}
-                style={{
-                  padding: '10px 20px',
-                  backgroundColor: '#6c757d',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                }}
-              >
+              <button type="button" onClick={handleClearFilter} className="btn btn-secondary">
                 Xóa lọc
               </button>
             )}
           </form>
-        </div>
+
+          {isAdmin && (
+            <Link to="/admin/products/add" className="btn btn-primary">
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Thêm sản phẩm mới</span>
+            </Link>
+          )}
+        </section>
 
         <Alert type="success" message={successMessage} />
         <Alert type="error" message={errorMessage} />
 
-        {isAdmin && (
-          <div style={{ marginBottom: '15px', textAlign: 'left' }}>
-            <Link to="/admin/products/add" className="btn-add">
-              + Thêm sản phẩm mới
-            </Link>
-          </div>
-        )}
-
         {loading ? (
-          <p style={{ color: '#666', padding: '30px' }}>Đang tải sản phẩm...</p>
+          <div className="loading-state">
+            <div className="spinner" />
+            <span>Đang tải danh sách sản phẩm...</span>
+          </div>
         ) : products.length === 0 ? (
-          <p style={{ color: '#666', padding: '30px' }}>Không có sản phẩm nào.</p>
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </div>
+            <h3>Không tìm thấy sản phẩm nào</h3>
+            <p>
+              {keywordParam
+                ? `Không có sản phẩm nào phù hợp với từ khóa "${keywordParam}".`
+                : 'Danh sách sản phẩm hiện đang trống.'}
+            </p>
+            {(keywordParam || sortParam) && (
+              <button type="button" onClick={handleClearFilter} className="btn btn-soft-primary">
+                Xem tất cả sản phẩm
+              </button>
+            )}
+          </div>
         ) : (
-          <div
-            className="product-grid"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
-              gap: '20px',
-            }}
-          >
+          <div className="product-grid">
             {products.map((p) => {
               const outOfStock = (p.stockQuantity || 0) <= 0;
               return (
-                <div
+                <article
                   key={p._id}
-                  className="product-card"
-                  style={{
-                    border: '1px solid #ddd',
-                    borderRadius: '8px',
-                    padding: '15px',
-                    textAlign: 'center',
-                    backgroundColor: '#fff',
-                    boxShadow: '0 2px 5px rgba(0,0,0,0.05)',
-                    position: 'relative',
-                    ...(p.isDeleted ? { opacity: 0.55, filter: 'grayscale(40%)' } : {}),
-                  }}
+                  className={`product-card${p.isDeleted ? ' product-card--deleted' : ''}`}
                 >
-                  {p.isDeleted && (
-                    <div
-                      style={{
-                        backgroundColor: '#dc3545',
-                        color: 'white',
-                        fontSize: '11px',
-                        fontWeight: 'bold',
-                        padding: '3px 8px',
-                        borderRadius: '4px',
-                        display: 'inline-block',
-                        marginBottom: '10px',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                      }}
-                    >
-                      Đã ẩn với khách
+                  <div className="product-image-wrap">
+                    <div className="product-floating-badges">
+                      {p.brand ? <span className="brand-pill">{p.brand}</span> : <span />}
+                      {p.isDeleted && <span className="deleted-pill">Đã ẩn với khách</span>}
                     </div>
-                  )}
 
-                  {p.image ? (
-                    <img
-                      src={getImageUrl(p.image)}
-                      alt={p.productName}
-                      style={{
-                        maxWidth: '100%',
-                        height: '200px',
-                        objectFit: 'contain',
-                        marginBottom: '15px',
-                      }}
-                    />
-                  ) : (
-                    <div
-                      style={{
-                        width: '100%',
-                        height: '200px',
-                        backgroundColor: '#f5f5f5',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginBottom: '15px',
-                        color: '#999',
-                        borderRadius: '4px',
-                      }}
-                    >
-                      Không có ảnh
-                    </div>
-                  )}
-
-                  <h3
-                    style={{
-                      fontSize: '18px',
-                      margin: '0 0 10px',
-                      color: '#333',
-                      height: '40px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                    }}
-                  >
-                    {p.productName}
-                  </h3>
-                  <p style={{ color: '#666', margin: '0 0 5px', fontSize: '14px' }}>
-                    Hãng: {p.brand}
-                  </p>
-                  <p
-                    style={{
-                      color: '#555',
-                      margin: '0 0 10px',
-                      fontSize: '13px',
-                      height: '36px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      lineHeight: 1.4,
-                    }}
-                    title={p.description}
-                  >
-                    Mô tả: {p.description}
-                  </p>
-                  <p
-                    style={{
-                      color: '#e44d26',
-                      fontWeight: 'bold',
-                      fontSize: '18px',
-                      margin: '0 0 10px',
-                    }}
-                  >
-                    {formatVND(p.price)}
-                  </p>
-                  <p
-                    style={{
-                      color: outOfStock ? '#dc3545' : '#666',
-                      margin: '0 0 15px',
-                      fontSize: '13px',
-                      fontWeight: outOfStock ? 'bold' : 'normal',
-                    }}
-                  >
-                    {outOfStock ? 'Hết hàng' : `Còn lại: ${p.stockQuantity}`}
-                  </p>
-
-                  <div className="product-actions">
-                    {isAdmin ? (
-                      <>
-                        <div style={{ marginBottom: '8px', fontSize: '11px', color: '#999' }}>
-                          ID: {p._id}
-                        </div>
-                        <Link
-                          to={`/admin/products/edit/${p._id}`}
-                          className="action-link edit-link"
-                          style={{
-                            display: 'inline-block',
-                            padding: '6px 12px',
-                            marginRight: '5px',
-                          }}
-                        >
-                          Sửa
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteProduct(p._id)}
-                          className="action-link delete-link"
-                          style={{
-                            display: 'inline-block',
-                            padding: '6px 12px',
-                          }}
-                        >
-                          Xóa
-                        </button>
-                      </>
-                    ) : outOfStock ? (
-                      <button
-                        type="button"
-                        className="btn-add"
-                        disabled
-                        style={{
-                          width: '100%',
-                          padding: '8px 12px',
-                          fontSize: '14px',
-                          backgroundColor: '#cccccc',
-                          color: '#666666',
-                          border: 'none',
-                          borderRadius: '4px',
-                          cursor: 'not-allowed',
-                        }}
-                      >
-                        Thêm vào giỏ hàng
-                      </button>
+                    {p.image ? (
+                      <img src={getImageUrl(p.image)} alt={p.productName} loading="lazy" />
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleAddToCart(p._id)}
-                        className="btn-add"
-                        style={{
-                          width: '100%',
-                          padding: '8px 12px',
-                          fontSize: '14px',
-                          backgroundColor: '#007bff',
-                          color: 'white',
-                          border: 'none',
-                          borderRadius: '4px',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Thêm vào giỏ hàng
-                      </button>
+                      <div className="product-no-image">
+                        <svg
+                          width="32"
+                          height="32"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                        >
+                          <rect x="3" y="3" width="18" height="18" rx="2" />
+                          <circle cx="8.5" cy="8.5" r="1.5" />
+                          <polyline points="21 15 16 10 5 21" />
+                        </svg>
+                        <span>Không có ảnh</span>
+                      </div>
                     )}
                   </div>
-                </div>
+
+                  <div className="product-card-body">
+                    <h3 className="product-title" title={p.productName}>
+                      {p.productName}
+                    </h3>
+                    <p className="product-desc" title={p.description}>
+                      {p.description}
+                    </p>
+
+                    <div className="product-price-row">
+                      <span className="product-price">{formatVND(p.price)}</span>
+                      <span className={`stock-pill${outOfStock ? ' stock-pill--out' : ''}`}>
+                        {outOfStock ? 'Hết hàng' : `Còn ${p.stockQuantity}`}
+                      </span>
+                    </div>
+
+                    {isAdmin && <div className="product-admin-id">ID: {p._id}</div>}
+
+                    <div className="product-actions">
+                      {isAdmin ? (
+                        <>
+                          <Link
+                            to={`/admin/products/edit/${p._id}`}
+                            className="btn btn-soft-primary btn-sm"
+                          >
+                            Sửa
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteProduct(p._id)}
+                            className="btn btn-soft-danger btn-sm"
+                          >
+                            Xóa
+                          </button>
+                        </>
+                      ) : outOfStock ? (
+                        <button type="button" className="btn btn-secondary" disabled>
+                          Tạm hết hàng
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleAddToCart(p._id)}
+                          className="btn btn-primary"
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <circle cx="9" cy="21" r="1" />
+                            <circle cx="20" cy="21" r="1" />
+                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                          </svg>
+                          <span>Thêm vào giỏ hàng</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
               );
             })}
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

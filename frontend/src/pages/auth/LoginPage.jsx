@@ -47,21 +47,41 @@ export default function LoginPage() {
 
   return (
     <div className="auth-page">
-      <div className="login-container">
-        <h2>🔐 Đăng nhập</h2>
-        <p className="subtitle">Chào mừng trở lại Phone Store</p>
+      <div className="auth-card">
+        <div className="auth-brand-head">
+          <div className="auth-icon-circle" aria-hidden="true">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          </div>
+          <h2>Đăng nhập</h2>
+          <p className="auth-subtitle">Chào mừng bạn quay lại PhoneStore</p>
+        </div>
 
-        <Alert type="error" message={error} variant="auth" />
-        <Alert type="success" message={success} variant="auth" />
+        <Alert type="error" message={error} />
+        <Alert type="success" message={success} />
 
         <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="username">Tên đăng nhập</label>
+          <div className="auth-form-group">
+            <label htmlFor="username" className="field-label">
+              Tên đăng nhập
+            </label>
             <input
               ref={usernameRef}
               type="text"
               id="username"
               name="username"
+              className="form-input"
               placeholder="Nhập tên đăng nhập"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -70,8 +90,10 @@ export default function LoginPage() {
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="password">Mật khẩu</label>
+          <div className="auth-form-group">
+            <label htmlFor="password" className="field-label">
+              Mật khẩu
+            </label>
             <PasswordInput
               id="password"
               name="password"
@@ -83,23 +105,27 @@ export default function LoginPage() {
             />
           </div>
 
-          <button type="submit" className="btn-login" disabled={submitting}>
+          <button
+            type="submit"
+            className="btn btn-primary btn-lg auth-submit-btn"
+            disabled={submitting}
+          >
             {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
 
-        <div className="bottom-links">
-          Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>
-        </div>
-
-        <div className="bottom-links">
-          <a href="/forgot-password" onClick={handleForgotPassword}>
-            Quên mật khẩu?
-          </a>
-        </div>
-
-        <div className="home-link">
-          <Link to="/">← Quay về trang chủ</Link>
+        <div className="auth-footer-links">
+          <div>
+            Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>
+          </div>
+          <div>
+            <a href="/forgot-password" onClick={handleForgotPassword}>
+              Quên mật khẩu?
+            </a>
+          </div>
+          <Link to="/" className="auth-home-link">
+            ← Quay về trang chủ
+          </Link>
         </div>
       </div>
     </div>

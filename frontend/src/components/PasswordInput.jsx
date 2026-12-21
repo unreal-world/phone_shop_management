@@ -14,6 +14,7 @@ export default function PasswordInput({
   return (
     <div className="password-wrapper">
       <input
+        className="form-input"
         type={visible ? 'text' : 'password'}
         id={id}
         name={name}

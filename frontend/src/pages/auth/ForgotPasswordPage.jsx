@@ -85,50 +85,55 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="auth-page">
-      <div className="login-container">
-        <h2>🔑 Quên mật khẩu</h2>
-        <p className="subtitle">Xác nhận gửi email đặt lại mật khẩu</p>
+      <div className="auth-card">
+        <div className="auth-brand-head">
+          <div className="auth-icon-circle" aria-hidden="true">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+            </svg>
+          </div>
+          <h2>Quên mật khẩu</h2>
+          <p className="auth-subtitle">Xác nhận gửi email khôi phục mật khẩu</p>
+        </div>
 
-        <Alert type="error" message={error} variant="auth" />
-        <Alert type="success" message={success} variant="auth" />
+        <Alert type="error" message={error} />
+        <Alert type="success" message={success} />
 
         {loading ? (
-          <p className="subtitle">Đang kiểm tra tài khoản...</p>
+          <div className="loading-state" style={{ padding: '24px 0' }}>
+            <div className="spinner" />
+            <span>Đang kiểm tra tài khoản...</span>
+          </div>
         ) : account ? (
           <>
-            <div
-              style={{
-                background: 'rgba(255, 255, 255, 0.06)',
-                padding: '18px 20px',
-                borderRadius: '12px',
-                marginBottom: '24px',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-              }}
-            >
-              <div
-                style={{
-                  marginBottom: '10px',
-                  color: 'rgba(255, 255, 255, 0.85)',
-                  fontSize: '14px',
-                }}
-              >
-                <span style={{ color: 'rgba(255, 255, 255, 0.6)' }}>Tên tài khoản:</span>
-                <strong style={{ color: '#a78bfa', fontSize: '15px', marginLeft: '6px' }}>
-                  {account.username}
-                </strong>
+            <div className="account-preview-box">
+              <div className="account-preview-row">
+                <span className="account-preview-label">Tên tài khoản</span>
+                <span className="account-preview-value">{account.username}</span>
               </div>
-              <div style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '14px' }}>
-                <span style={{ color: 'rgba(255, 255, 255, 0.6)' }}>Email đăng ký:</span>
-                <strong style={{ color: '#34d399', fontSize: '15px', marginLeft: '6px' }}>
-                  {account.email}
-                </strong>
+              <div className="account-preview-row">
+                <span className="account-preview-label">Email đăng ký</span>
+                <span className="account-preview-value">{account.email}</span>
               </div>
             </div>
 
             {!success && (
               <form onSubmit={handleSendEmail}>
-                <button type="submit" className="btn-login" disabled={sending}>
-                  {sending ? 'Đang gửi email...' : '📧 Gửi email'}
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-lg auth-submit-btn"
+                  disabled={sending}
+                >
+                  {sending ? 'Đang gửi email...' : 'Gửi email đặt lại mật khẩu'}
                 </button>
               </form>
             )}
@@ -136,33 +141,33 @@ export default function ForgotPasswordPage() {
         ) : (
           !success && (
             <form onSubmit={handleLookupSubmit}>
-              <div className="form-group">
-                <label htmlFor="username">
-                  Tên đăng nhập <span className="required">*</span>
+              <div className="auth-form-group">
+                <label htmlFor="username" className="field-label">
+                  Tên đăng nhập <span className="field-required">*</span>
                 </label>
                 <input
                   type="text"
                   id="username"
                   name="username"
+                  className="form-input"
                   placeholder="Nhập tên đăng nhập của bạn"
                   value={usernameInput}
                   onChange={(e) => setUsernameInput(e.target.value)}
                   required
                 />
               </div>
-              <button type="submit" className="btn-login">
+              <button type="submit" className="btn btn-primary btn-lg auth-submit-btn">
                 Tiếp tục
               </button>
             </form>
           )
         )}
 
-        <div className="bottom-links">
+        <div className="auth-footer-links">
           <Link to="/login">← Quay lại đăng nhập</Link>
-        </div>
-
-        <div className="home-link">
-          <Link to="/">← Quay về trang chủ</Link>
+          <Link to="/" className="auth-home-link">
+            ← Quay về trang chủ
+          </Link>
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import Header from '../components/Header';
 import Alert from '../components/Alert';
 import PasswordInput from '../components/PasswordInput';
 import userApi from '../api/userApi';
@@ -60,104 +61,133 @@ export default function ProfilePage() {
     }
   };
 
-  const handleLogout = (e) => {
-    e.preventDefault();
+  const handleLogout = () => {
     logout();
     navigate('/');
   };
 
   const displayName = user?.fullName?.trim() ? user.fullName : user?.username;
+  const avatarLetter = (displayName || 'U').trim().charAt(0).toUpperCase();
 
   return (
-    <div className="auth-page">
-      <div className="profile-container">
-        <div className="profile-header">
-          <div className="avatar">👤</div>
-          <h2>{displayName}</h2>
-          <span className="username-badge">@{user?.username}</span>
+    <div className="app-shell">
+      <Header />
+
+      <main className="page-container">
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Quản lý tài khoản</h1>
+            <p className="page-subtitle">Cập nhật thông tin cá nhân và bảo mật mật khẩu của bạn</p>
+          </div>
+          <Link to="/" className="back-link">
+            ← Quay lại trang chủ
+          </Link>
         </div>
 
-        <Alert type="error" message={error} variant="auth" />
-        <Alert type="success" message={success} variant="auth" />
-
-        <form onSubmit={handleSubmit}>
-          <div className="section-title">Thông tin cá nhân</div>
-
-          <div className="form-group">
-            <label>Tên đăng nhập</label>
-            <input type="text" value={user?.username || ''} readOnly />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="fullName">Họ và tên</label>
-            <input
-              type="text"
-              id="fullName"
-              name="fullName"
-              placeholder="Nhập họ và tên"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-            />
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label>Email</label>
-              <input type="email" value={user?.email || ''} readOnly />
-            </div>
-            <div className="form-group">
-              <label htmlFor="phoneNumber">Số điện thoại</label>
-              <input
-                type="text"
-                id="phoneNumber"
-                name="phoneNumber"
-                placeholder="0123 456 789"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-              />
+        <div className="profile-card">
+          <div className="profile-banner">
+            <div className="profile-avatar-lg">{avatarLetter}</div>
+            <div>
+              <h2>{displayName}</h2>
+              <span className="profile-username-badge">@{user?.username}</span>
             </div>
           </div>
 
-          <div className="section-title">Đổi mật khẩu</div>
+          <div className="profile-body">
+            <Alert type="error" message={error} />
+            <Alert type="success" message={success} />
 
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="newPassword">Mật khẩu mới</label>
-              <PasswordInput
-                id="newPassword"
-                name="newPassword"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Nhập mật khẩu mới"
-                autoComplete="new-password"
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="confirmNewPassword">Xác nhận mật khẩu</label>
-              <PasswordInput
-                id="confirmNewPassword"
-                name="confirmNewPassword"
-                value={confirmNewPassword}
-                onChange={(e) => setConfirmNewPassword(e.target.value)}
-                placeholder="Nhập lại mật khẩu"
-                autoComplete="new-password"
-              />
-            </div>
+            <form onSubmit={handleSubmit}>
+              <h3 className="profile-section-title">Thông tin cá nhân</h3>
+
+              <div className="auth-form-row">
+                <div className="auth-form-group">
+                  <label className="field-label">Tên đăng nhập</label>
+                  <input type="text" className="form-input" value={user?.username || ''} readOnly />
+                </div>
+
+                <div className="auth-form-group">
+                  <label className="field-label">Email</label>
+                  <input type="email" className="form-input" value={user?.email || ''} readOnly />
+                </div>
+              </div>
+
+              <div className="auth-form-row">
+                <div className="auth-form-group">
+                  <label htmlFor="fullName" className="field-label">
+                    Họ và tên
+                  </label>
+                  <input
+                    type="text"
+                    id="fullName"
+                    name="fullName"
+                    className="form-input"
+                    placeholder="Nhập họ và tên"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                  />
+                </div>
+
+                <div className="auth-form-group">
+                  <label htmlFor="phoneNumber" className="field-label">
+                    Số điện thoại
+                  </label>
+                  <input
+                    type="text"
+                    id="phoneNumber"
+                    name="phoneNumber"
+                    className="form-input"
+                    placeholder="0123 456 789"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <h3 className="profile-section-title profile-section-title--spaced">Đổi mật khẩu</h3>
+
+              <div className="auth-form-row">
+                <div className="auth-form-group">
+                  <label htmlFor="newPassword" className="field-label">
+                    Mật khẩu mới
+                  </label>
+                  <PasswordInput
+                    id="newPassword"
+                    name="newPassword"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Nhập mật khẩu mới"
+                    autoComplete="new-password"
+                  />
+                </div>
+                <div className="auth-form-group">
+                  <label htmlFor="confirmNewPassword" className="field-label">
+                    Xác nhận mật khẩu
+                  </label>
+                  <PasswordInput
+                    id="confirmNewPassword"
+                    name="confirmNewPassword"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    placeholder="Nhập lại mật khẩu"
+                    autoComplete="new-password"
+                  />
+                </div>
+              </div>
+              <p className="field-hint">Để trống nếu bạn không muốn đổi mật khẩu.</p>
+
+              <div className="profile-actions">
+                <button type="button" onClick={handleLogout} className="btn btn-soft-danger">
+                  Đăng xuất
+                </button>
+                <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
+                  {submitting ? 'Đang lưu...' : 'Lưu thay đổi'}
+                </button>
+              </div>
+            </form>
           </div>
-          <p className="hint-text">Để trống nếu không muốn đổi mật khẩu.</p>
-
-          <button type="submit" className="btn-save" disabled={submitting}>
-            {submitting ? 'Đang lưu...' : '💾 Lưu thay đổi'}
-          </button>
-        </form>
-
-        <div className="nav-links">
-          <Link to="/">← Trang chủ</Link>
-          <a href="/logout" onClick={handleLogout}>
-            Đăng xuất →
-          </a>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

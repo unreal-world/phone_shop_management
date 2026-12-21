@@ -87,20 +87,39 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="auth-page">
-      <div className="login-container">
-        <h2>🔒 Đặt lại mật khẩu</h2>
-        <p className="subtitle">Nhập mật khẩu mới cho tài khoản của bạn</p>
+      <div className="auth-card">
+        <div className="auth-brand-head">
+          <div className="auth-icon-circle" aria-hidden="true">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+          </div>
+          <h2>Đặt lại mật khẩu</h2>
+          <p className="auth-subtitle">Nhập mật khẩu mới cho tài khoản của bạn</p>
+        </div>
 
-        <Alert type="error" message={error} variant="auth" />
+        <Alert type="error" message={error} />
 
         {checking ? (
-          <p className="subtitle">Đang xác thực liên kết...</p>
+          <div className="loading-state" style={{ padding: '24px 0' }}>
+            <div className="spinner" />
+            <span>Đang xác thực liên kết...</span>
+          </div>
         ) : (
           tokenValid && (
             <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label htmlFor="newPassword">
-                  Mật khẩu mới <span className="required">*</span>
+              <div className="auth-form-group">
+                <label htmlFor="newPassword" className="field-label">
+                  Mật khẩu mới <span className="field-required">*</span>
                 </label>
                 <PasswordInput
                   id="newPassword"
@@ -113,9 +132,9 @@ export default function ResetPasswordPage() {
                 />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="confirmPassword">
-                  Xác nhận mật khẩu <span className="required">*</span>
+              <div className="auth-form-group">
+                <label htmlFor="confirmPassword" className="field-label">
+                  Xác nhận mật khẩu <span className="field-required">*</span>
                 </label>
                 <PasswordInput
                   id="confirmPassword"
@@ -129,22 +148,25 @@ export default function ResetPasswordPage() {
                   required
                   autoComplete="new-password"
                 />
-                {mismatchError && <div className="client-error">{mismatchError}</div>}
+                {mismatchError && <div className="field-error">{mismatchError}</div>}
               </div>
 
-              <button type="submit" className="btn-login" disabled={submitting}>
+              <button
+                type="submit"
+                className="btn btn-primary btn-lg auth-submit-btn"
+                disabled={submitting}
+              >
                 {submitting ? 'Đang xử lý...' : 'Đặt lại mật khẩu'}
               </button>
             </form>
           )
         )}
 
-        <div className="bottom-links">
+        <div className="auth-footer-links">
           <Link to="/login">← Quay lại đăng nhập</Link>
-        </div>
-
-        <div className="home-link">
-          <Link to="/">← Quay về trang chủ</Link>
+          <Link to="/" className="auth-home-link">
+            ← Quay về trang chủ
+          </Link>
         </div>
       </div>
     </div>

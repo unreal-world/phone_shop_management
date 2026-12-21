@@ -1,17 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import Header from '../components/Header';
 import Alert from '../components/Alert';
 import userApi from '../api/userApi';
 import cartApi from '../api/cartApi';
 import orderApi from '../api/orderApi';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { formatNumber, formatVND, getImageUrl, getErrorMessage } from '../utils/format';
+import { formatVND, getImageUrl, getErrorMessage } from '../utils/format';
 
 export default function CartPage() {
   const { user } = useAuth();
-  const { items, rawTotal, loading, updateCartItem, removeCartItem, clearLocalCart } = useCart();
+  const { items, loading, updateCartItem, removeCartItem, clearLocalCart } = useCart();
   const navigate = useNavigate();
+  const qtyTimersRef = useRef({});
+  const hasDiscountPreviewRef = useRef(false);
 
   const [quantities, setQuantities] = useState({});
   const [addresses, setAddresses] = useState([]);
@@ -33,6 +36,10 @@ export default function CartPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    hasDiscountPreviewRef.current = Boolean(discountPreview);
+  }, [discountPreview]);
+
+  useEffect(() => {
     const map = {};
     for (const item of items) {
       if (item.product?._id) {
@@ -40,8 +47,14 @@ export default function CartPage() {
       }
     }
     setQuantities(map);
-    setDiscountPreview(null);
   }, [items]);
+
+  useEffect(() => {
+    const timers = qtyTimersRef.current;
+    return () => {
+      Object.values(timers).forEach((t) => clearTimeout(t));
+    };
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -73,22 +86,79 @@ export default function CartPage() {
     };
   }, []);
 
-  const handleUpdateQty = async (e, productId) => {
-    e.preventDefault();
+  const commitQtyChange = async (productId, nextQty, fallbackQty) => {
     setErrorMessage('');
-    const qty = Number(quantities[productId]);
     try {
-      await updateCartItem(productId, qty);
+      await updateCartItem(productId, nextQty);
+      if (hasDiscountPreviewRef.current) {
+        try {
+          const previewRes = await cartApi.previewDiscount(discountCode.trim());
+          setDiscountPreview(previewRes.data?.data || null);
+        } catch {
+          setDiscountPreview(null);
+        }
+      }
     } catch (err) {
+      setQuantities((prev) => ({ ...prev, [productId]: fallbackQty }));
       setErrorMessage(getErrorMessage(err, 'Không thể cập nhật số lượng.'));
+    }
+  };
+
+  const clampQty = (value, maxStock) => {
+    let parsed = parseInt(value, 10);
+    if (!Number.isFinite(parsed) || parsed < 1) parsed = 1;
+    if (maxStock > 0 && parsed > maxStock) parsed = maxStock;
+    return parsed;
+  };
+
+  const handleStepQty = (prod, currentQty, delta) => {
+    const maxStock = prod.stockQuantity > 0 ? prod.stockQuantity : 0;
+    const nextQty = clampQty(currentQty + delta, maxStock);
+    if (nextQty === currentQty) return;
+
+    if (qtyTimersRef.current[prod._id]) {
+      clearTimeout(qtyTimersRef.current[prod._id]);
+    }
+    setQuantities((prev) => ({ ...prev, [prod._id]: nextQty }));
+    commitQtyChange(prod._id, nextQty, currentQty);
+  };
+
+  const handleInputQtyChange = (prod, serverQty, rawValue) => {
+    setQuantities((prev) => ({ ...prev, [prod._id]: rawValue }));
+
+    if (qtyTimersRef.current[prod._id]) {
+      clearTimeout(qtyTimersRef.current[prod._id]);
+    }
+
+    if (rawValue === '') return;
+
+    const maxStock = prod.stockQuantity > 0 ? prod.stockQuantity : 0;
+    const nextQty = clampQty(rawValue, maxStock);
+    if (String(nextQty) !== String(rawValue)) {
+      setQuantities((prev) => ({ ...prev, [prod._id]: nextQty }));
+    }
+
+    qtyTimersRef.current[prod._id] = setTimeout(() => {
+      commitQtyChange(prod._id, nextQty, serverQty);
+    }, 250);
+  };
+
+  const handleInputQtyBlur = (prod, serverQty) => {
+    const rawValue = quantities[prod._id];
+    if (rawValue === '' || rawValue === undefined || Number.isNaN(Number(rawValue))) {
+      setQuantities((prev) => ({ ...prev, [prod._id]: serverQty }));
     }
   };
 
   const handleRemove = async (productId) => {
     if (!window.confirm('Bạn có chắc chắn muốn xóa sản phẩm này khỏi giỏ hàng?')) return;
     setErrorMessage('');
+    if (qtyTimersRef.current[productId]) {
+      clearTimeout(qtyTimersRef.current[productId]);
+    }
     try {
       await removeCartItem(productId);
+      setDiscountPreview(null);
     } catch (err) {
       setErrorMessage(getErrorMessage(err, 'Không thể xóa sản phẩm khỏi giỏ hàng.'));
     }
@@ -151,388 +221,377 @@ export default function CartPage() {
 
   const isNewAddress = addresses.length === 0 || selectedAddressId === 'new';
 
+  const getEffectiveQty = (item) => {
+    const raw = quantities[item.product._id];
+    const parsed = parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : item.quantity;
+  };
+
+  const liveItemCount = items.reduce((sum, item) => sum + getEffectiveQty(item), 0);
+  const liveRawTotal = items.reduce(
+    (sum, item) => sum + item.product.price * getEffectiveQty(item),
+    0
+  );
+
   return (
-    <div className="store-page cart-page">
-      <h2>Giỏ hàng của bạn</h2>
+    <div className="app-shell">
+      <Header />
 
-      <div style={{ marginBottom: '20px' }}>
-        <Link to="/" style={{ textDecoration: 'none', color: '#007bff', fontWeight: 'bold' }}>
-          ← Tiếp tục mua sắm
-        </Link>
-      </div>
-
-      <Alert type="error" message={errorMessage} />
-
-      {loading ? (
-        <p style={{ textAlign: 'center', color: '#666' }}>Đang tải giỏ hàng...</p>
-      ) : items.length === 0 ? (
-        <div className="empty-cart">
-          <p>Giỏ hàng của bạn đang trống.</p>
-          <Link to="/" style={{ color: '#007bff' }}>
-            Đến trang sản phẩm
+      <main className="page-container">
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Giỏ hàng của bạn</h1>
+            <p className="page-subtitle">Kiểm tra sản phẩm và điền thông tin giao hàng để hoàn tất đơn</p>
+          </div>
+          <Link to="/" className="back-link">
+            ← Tiếp tục mua sắm
           </Link>
         </div>
-      ) : (
-        <div className="cart-container">
-          <div className="cart-items">
-            <table>
-              <thead>
-                <tr>
-                  <th>Hình ảnh</th>
-                  <th>Tên sản phẩm</th>
-                  <th>Đơn giá</th>
-                  <th>Số lượng</th>
-                  <th>Thành tiền</th>
-                  <th>Hành động</th>
-                </tr>
-              </thead>
-              <tbody>
+
+        <Alert type="error" message={errorMessage} />
+
+        {loading ? (
+          <div className="loading-state">
+            <div className="spinner" />
+            <span>Đang tải giỏ hàng...</span>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+            </div>
+            <h3>Giỏ hàng đang trống</h3>
+            <p>Hãy chọn những chiếc điện thoại yêu thích và thêm vào giỏ hàng để đặt mua.</p>
+            <Link to="/" className="btn btn-primary">
+              Khám phá sản phẩm
+            </Link>
+          </div>
+        ) : (
+          <div className="cart-layout">
+            <section className="cart-panel">
+              <div className="cart-panel-head">
+                <h3>Sản phẩm đã chọn</h3>
+                <span className="cart-count-pill">{liveItemCount} sản phẩm</span>
+              </div>
+
+              <div className="cart-item-list">
                 {items.map((item) => {
                   const prod = item.product;
+                  const effectiveQty = getEffectiveQty(item);
+                  const maxStock = prod.stockQuantity > 0 ? prod.stockQuantity : undefined;
                   return (
-                    <tr key={prod._id}>
-                      <td>
+                    <div key={prod._id} className="cart-item-row">
+                      <div className="cart-thumb">
                         {prod.image ? (
-                          <img
-                            src={getImageUrl(prod.image)}
-                            alt={prod.productName}
-                            style={{
-                              maxWidth: '60px',
-                              height: '60px',
-                              objectFit: 'contain',
-                              borderRadius: '4px',
-                            }}
-                          />
+                          <img src={getImageUrl(prod.image)} alt={prod.productName} />
                         ) : (
-                          <div
-                            style={{
-                              width: '60px',
-                              height: '60px',
-                              backgroundColor: '#f5f5f5',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              color: '#999',
-                              borderRadius: '4px',
-                              fontSize: '10px',
-                              margin: '0 auto',
-                            }}
-                          >
-                            Không có ảnh
-                          </div>
+                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                            No img
+                          </span>
                         )}
-                      </td>
-                      <td>{prod.productName}</td>
-                      <td>{formatNumber(prod.price)}</td>
-                      <td>
-                        <form
-                          onSubmit={(e) => handleUpdateQty(e, prod._id)}
-                          style={{
-                            margin: 0,
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                          }}
-                        >
-                          <input
-                            type="number"
-                            min="1"
-                            max={prod.stockQuantity > 0 ? prod.stockQuantity : undefined}
-                            value={quantities[prod._id] ?? item.quantity}
-                            onChange={(e) =>
-                              setQuantities((prev) => ({
-                                ...prev,
-                                [prod._id]: e.target.value,
-                              }))
-                            }
-                            style={{ width: '60px', padding: '4px' }}
-                          />
-                          <button type="submit" className="btn-update">
-                            Cập nhật
+                      </div>
+
+                      <div className="cart-item-info">
+                        <h4 className="cart-item-name">{prod.productName}</h4>
+                        <div className="cart-item-unit">Đơn giá: {formatVND(prod.price)}</div>
+                        <div className="cart-qty-actions">
+                          <div className="qty-stepper">
+                            <button
+                              type="button"
+                              className="qty-stepper-btn"
+                              onClick={() => handleStepQty(prod, effectiveQty, -1)}
+                              disabled={effectiveQty <= 1}
+                              aria-label="Giảm số lượng"
+                            >
+                              −
+                            </button>
+                            <input
+                              type="number"
+                              min="1"
+                              max={maxStock}
+                              className="qty-stepper-input"
+                              value={quantities[prod._id] ?? item.quantity}
+                              onChange={(e) =>
+                                handleInputQtyChange(prod, item.quantity, e.target.value)
+                              }
+                              onBlur={() => handleInputQtyBlur(prod, item.quantity)}
+                              aria-label={`Số lượng ${prod.productName}`}
+                            />
+                            <button
+                              type="button"
+                              className="qty-stepper-btn"
+                              onClick={() => handleStepQty(prod, effectiveQty, 1)}
+                              disabled={maxStock !== undefined && effectiveQty >= maxStock}
+                              aria-label="Tăng số lượng"
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemove(prod._id)}
+                            className="btn btn-soft-danger btn-sm"
+                          >
+                            Xóa
                           </button>
-                        </form>
-                      </td>
-                      <td>{formatNumber(prod.price * item.quantity)}</td>
-                      <td>
-                        <button
-                          type="button"
-                          onClick={() => handleRemove(prod._id)}
-                          className="btn-remove"
-                        >
-                          Xóa
-                        </button>
-                      </td>
-                    </tr>
+                        </div>
+                      </div>
+
+                      <div className="cart-item-right">
+                        <div className="cart-item-subtotal">
+                          {formatVND(prod.price * effectiveQty)}
+                        </div>
+                      </div>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
-
-            <div className="total-price">Tổng cộng: {formatVND(rawTotal)}</div>
-          </div>
-
-          <div className="checkout-form">
-            <h3>Thông tin thanh toán</h3>
-            <form onSubmit={handleCheckout} noValidate>
-              <div className="form-group">
-                <label htmlFor="receiver">
-                  Họ và tên người nhận <span style={{ color: 'red' }}>*</span>:
-                </label>
-                <input
-                  type="text"
-                  id="receiver"
-                  placeholder="Nhập họ và tên người nhận"
-                  value={receiver}
-                  onChange={(e) => {
-                    setReceiver(e.target.value);
-                    if (fieldErrors.receiver) setFieldErrors((p) => ({ ...p, receiver: '' }));
-                  }}
-                  required
-                />
-                {fieldErrors.receiver && (
-                  <div style={{ color: '#dc3545', fontSize: '13px', marginTop: '4px' }}>
-                    {fieldErrors.receiver}
-                  </div>
-                )}
               </div>
 
-              <div className="form-group">
-                <label htmlFor="phoneNumber">
-                  Số điện thoại <span style={{ color: 'red' }}>*</span>:
-                </label>
-                <input
-                  type="text"
-                  id="phoneNumber"
-                  placeholder="Nhập số điện thoại nhận hàng"
-                  value={phoneNumber}
-                  onChange={(e) => {
-                    setPhoneNumber(e.target.value);
-                    if (fieldErrors.phoneNumber) {
-                      setFieldErrors((p) => ({ ...p, phoneNumber: '' }));
-                    }
-                  }}
-                  required
-                />
-                {fieldErrors.phoneNumber && (
-                  <div style={{ color: '#dc3545', fontSize: '13px', marginTop: '4px' }}>
-                    {fieldErrors.phoneNumber}
-                  </div>
-                )}
+              <div className="cart-summary-bar">
+                <span className="cart-summary-label">Tạm tính</span>
+                <span className="cart-summary-total">{formatVND(liveRawTotal)}</span>
+              </div>
+            </section>
+
+            <aside className="checkout-panel">
+              <div className="checkout-panel-head">
+                <h3>Thông tin thanh toán</h3>
               </div>
 
-              <div className="form-group">
-                <label>Địa chỉ giao hàng:</label>
+              <div className="checkout-panel-body">
+                <form onSubmit={handleCheckout} noValidate>
+                  <div className="checkout-group">
+                    <label htmlFor="receiver" className="field-label">
+                      Họ và tên người nhận <span className="field-required">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="receiver"
+                      className="form-input"
+                      placeholder="Nhập họ và tên người nhận"
+                      value={receiver}
+                      onChange={(e) => {
+                        setReceiver(e.target.value);
+                        if (fieldErrors.receiver) setFieldErrors((p) => ({ ...p, receiver: '' }));
+                      }}
+                      required
+                    />
+                    {fieldErrors.receiver && (
+                      <div className="field-error">{fieldErrors.receiver}</div>
+                    )}
+                  </div>
 
-                {addresses.length > 0 && (
-                  <div
-                    style={{
-                      marginBottom: '15px',
-                      border: '1px solid #ddd',
-                      padding: '10px',
-                      borderRadius: '4px',
-                      backgroundColor: '#fafafa',
-                    }}
-                  >
-                    <p style={{ marginTop: 0, fontWeight: 'bold', marginBottom: '10px' }}>
-                      Chọn địa chỉ đã lưu:
-                    </p>
-                    {addresses.map((addr) => (
-                      <div key={addr._id} style={{ marginBottom: '8px' }}>
+                  <div className="checkout-group">
+                    <label htmlFor="phoneNumber" className="field-label">
+                      Số điện thoại <span className="field-required">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="phoneNumber"
+                      className="form-input"
+                      placeholder="Nhập số điện thoại nhận hàng"
+                      value={phoneNumber}
+                      onChange={(e) => {
+                        setPhoneNumber(e.target.value);
+                        if (fieldErrors.phoneNumber) {
+                          setFieldErrors((p) => ({ ...p, phoneNumber: '' }));
+                        }
+                      }}
+                      required
+                    />
+                    {fieldErrors.phoneNumber && (
+                      <div className="field-error">{fieldErrors.phoneNumber}</div>
+                    )}
+                  </div>
+
+                  <div className="checkout-group">
+                    <label className="field-label">Địa chỉ giao hàng</label>
+
+                    {addresses.length > 0 && (
+                      <div className="address-radio-list">
+                        {addresses.map((addr) => {
+                          const selected = selectedAddressId === addr._id;
+                          return (
+                            <label
+                              key={addr._id}
+                              className={`address-radio-card${
+                                selected ? ' address-radio-card--selected' : ''
+                              }`}
+                            >
+                              <input
+                                type="radio"
+                                name="selectedAddressId"
+                                value={addr._id}
+                                checked={selected}
+                                onChange={() => setSelectedAddressId(addr._id)}
+                              />
+                              <span>
+                                {[addr.houseNumber, addr.street, addr.ward, addr.city]
+                                  .filter(Boolean)
+                                  .join(', ')}
+                              </span>
+                            </label>
+                          );
+                        })}
+
                         <label
-                          style={{
-                            fontWeight: 'normal',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                          }}
+                          className={`address-radio-card address-radio-card--new${
+                            selectedAddressId === 'new' ? ' address-radio-card--selected' : ''
+                          }`}
                         >
                           <input
                             type="radio"
                             name="selectedAddressId"
-                            value={addr._id}
-                            checked={selectedAddressId === addr._id}
-                            onChange={() => setSelectedAddressId(addr._id)}
-                            style={{ width: 'auto' }}
+                            value="new"
+                            checked={selectedAddressId === 'new'}
+                            onChange={() => setSelectedAddressId('new')}
                           />
-                          <span>
-                            {addr.houseNumber}, {addr.street}, {addr.ward}, {addr.city}
-                          </span>
+                          <span>+ Nhập địa chỉ giao hàng mới</span>
                         </label>
                       </div>
-                    ))}
-                    <div
-                      style={{
-                        marginBottom: '5px',
-                        marginTop: '10px',
-                        paddingTop: '10px',
-                        borderTop: '1px solid #eee',
-                      }}
-                    >
-                      <label
-                        style={{
-                          fontWeight: 'bold',
-                          color: '#007bff',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                        }}
-                      >
+                    )}
+
+                    {isNewAddress && (
+                      <div className="new-address-grid">
                         <input
-                          type="radio"
-                          name="selectedAddressId"
-                          value="new"
-                          checked={selectedAddressId === 'new'}
-                          onChange={() => setSelectedAddressId('new')}
-                          style={{ width: 'auto' }}
+                          type="text"
+                          className="form-input"
+                          placeholder="Thành phố / Tỉnh"
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          required
                         />
-                        <span>+ Nhập địa chỉ mới</span>
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                {isNewAddress && (
-                  <div style={{ marginBottom: '10px' }}>
-                    <input
-                      type="text"
-                      placeholder="Thành phố/Tỉnh"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      required
-                      style={{ marginBottom: '8px' }}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Phường/Xã"
-                      value={ward}
-                      onChange={(e) => setWard(e.target.value)}
-                      required
-                      style={{ marginBottom: '8px' }}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Tên đường"
-                      value={street}
-                      onChange={(e) => setStreet(e.target.value)}
-                      required
-                      style={{ marginBottom: '8px' }}
-                    />
-                    <input
-                      type="text"
-                      placeholder="Số nhà"
-                      value={houseNumber}
-                      onChange={(e) => setHouseNumber(e.target.value)}
-                      required
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="paymentMethod">Phương thức thanh toán:</label>
-                <select
-                  id="paymentMethod"
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  style={{ backgroundColor: '#fff' }}
-                >
-                  <option value="COD">Thanh toán khi nhận hàng (COD)</option>
-                  <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
-                  <option value="MOMO">Ví điện tử MoMo</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="discountCode">Mã giảm giá (nếu có):</label>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <input
-                    type="text"
-                    id="discountCode"
-                    placeholder="VD: SALE10, GIAM200K..."
-                    value={discountCode}
-                    onChange={(e) => setDiscountCode(e.target.value)}
-                    style={{ flex: 1 }}
-                  />
-                  <button
-                    type="button"
-                    onClick={handlePreviewDiscount}
-                    style={{
-                      padding: '8px 16px',
-                      background: '#28a745',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    Áp dụng
-                  </button>
-                </div>
-
-                {discountError && (
-                  <div
-                    style={{
-                      marginTop: '10px',
-                      padding: '10px',
-                      borderRadius: '4px',
-                      fontSize: '14px',
-                      backgroundColor: '#f8d7da',
-                      color: '#721c24',
-                      border: '1px solid #f5c6cb',
-                    }}
-                  >
-                    ❌ {discountError}
-                  </div>
-                )}
-
-                {discountPreview && (
-                  <div
-                    style={{
-                      marginTop: '10px',
-                      padding: '10px',
-                      borderRadius: '4px',
-                      fontSize: '14px',
-                      ...(discountPreview.saved > 0
-                        ? {
-                            backgroundColor: '#d4edda',
-                            color: '#155724',
-                            border: '1px solid #c3e6cb',
-                          }
-                        : {
-                            backgroundColor: '#fff3cd',
-                            color: '#856404',
-                            border: '1px solid #ffc107',
-                          }),
-                    }}
-                  >
-                    {discountPreview.saved > 0 ? (
-                      <>
-                        ✅ {discountPreview.description}
-                        <br />
-                        Tiết kiệm: <strong>{Math.round(discountPreview.saved).toLocaleString('vi-VN')}đ</strong>
-                        <br />
-                        Tổng thanh toán:{' '}
-                        <strong>
-                          {Math.round(discountPreview.discountedTotal).toLocaleString('vi-VN')}đ
-                        </strong>
-                      </>
-                    ) : (
-                      <>ℹ️ {discountPreview.description}</>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Phường / Xã"
+                          value={ward}
+                          onChange={(e) => setWard(e.target.value)}
+                          required
+                        />
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Tên đường"
+                          value={street}
+                          onChange={(e) => setStreet(e.target.value)}
+                          required
+                        />
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Số nhà"
+                          value={houseNumber}
+                          onChange={(e) => setHouseNumber(e.target.value)}
+                          required
+                        />
+                      </div>
                     )}
                   </div>
-                )}
-              </div>
 
-              <button type="submit" className="btn-checkout" disabled={submitting}>
-                {submitting ? 'Đang xử lý...' : 'Xác nhận thanh toán'}
-              </button>
-            </form>
+                  <div className="checkout-group">
+                    <label htmlFor="paymentMethod" className="field-label">
+                      Phương thức thanh toán
+                    </label>
+                    <select
+                      id="paymentMethod"
+                      className="form-select"
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                    >
+                      <option value="COD">Thanh toán khi nhận hàng (COD)</option>
+                      <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
+                      <option value="MOMO">Ví điện tử MoMo</option>
+                    </select>
+                  </div>
+
+                  <div className="checkout-group">
+                    <label htmlFor="discountCode" className="field-label">
+                      Mã giảm giá (nếu có)
+                    </label>
+                    <div className="promo-row">
+                      <input
+                        type="text"
+                        id="discountCode"
+                        className="form-input"
+                        placeholder="VD: SALE10, GIAM200K..."
+                        value={discountCode}
+                        onChange={(e) => setDiscountCode(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={handlePreviewDiscount}
+                        className="btn btn-soft-primary"
+                      >
+                        Áp dụng
+                      </button>
+                    </div>
+
+                    {discountError && (
+                      <div className="discount-box discount-box--error">{discountError}</div>
+                    )}
+
+                    {discountPreview && (
+                      <div
+                        className={`discount-box ${
+                          discountPreview.saved > 0
+                            ? 'discount-box--applied'
+                            : 'discount-box--neutral'
+                        }`}
+                      >
+                        {discountPreview.saved > 0 ? (
+                          <>
+                            <div>
+                              <strong>{discountPreview.description}</strong>
+                            </div>
+                            <div>
+                              Tiết kiệm:{' '}
+                              <strong>
+                                {Math.round(discountPreview.saved).toLocaleString('vi-VN')}đ
+                              </strong>
+                            </div>
+                            <div>
+                              Tổng thanh toán:{' '}
+                              <strong>
+                                {Math.round(discountPreview.discountedTotal).toLocaleString('vi-VN')}
+                                đ
+                              </strong>
+                            </div>
+                          </>
+                        ) : (
+                          <div>{discountPreview.description}</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-lg checkout-submit-btn"
+                    disabled={submitting}
+                  >
+                    {submitting ? 'Đang xử lý đơn hàng...' : 'Xác nhận thanh toán'}
+                  </button>
+                </form>
+              </div>
+            </aside>
           </div>
-        </div>
-      )}
+        )}
+      </main>
     </div>
   );
 }

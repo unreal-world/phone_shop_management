@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Header from '../../components/Header';
+import Alert from '../../components/Alert';
 import statisticsApi from '../../api/statisticsApi';
 import { formatNumber, getErrorMessage } from '../../utils/format';
 
@@ -38,20 +40,20 @@ const triggerBlobDownload = (blobData, filename, mimeType) => {
 
 function StatusDoughnutChart({ stats }) {
   const segments = [
-    { label: 'Chờ xử lý', count: stats.processingCount, color: '#06b6d4' },
-    { label: 'Đang giao', count: stats.deliveringCount, color: '#f59e0b' },
-    { label: 'Đã giao', count: stats.deliveredCount, color: '#10b981' },
-    { label: 'Đã hủy', count: stats.cancelledCount, color: '#ef4444' },
+    { label: 'Chờ xử lý', count: stats.processingCount, color: '#2563EB' },
+    { label: 'Đang giao', count: stats.deliveringCount, color: '#F59E0B' },
+    { label: 'Đã giao', count: stats.deliveredCount, color: '#10B981' },
+    { label: 'Đã hủy', count: stats.cancelledCount, color: '#EF4444' },
   ];
 
   const total = segments.reduce((sum, s) => sum + s.count, 0);
-  const radius = 80;
+  const radius = 78;
   const circumference = 2 * Math.PI * radius;
 
   let cumulativeOffset = 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+    <div className="chart-panel-body">
       <svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Biểu đồ trạng thái đơn">
         {total === 0 ? (
           <circle
@@ -59,8 +61,8 @@ function StatusDoughnutChart({ stats }) {
             cy="110"
             r={radius}
             fill="none"
-            stroke="rgba(255, 255, 255, 0.12)"
-            strokeWidth="32"
+            stroke="#E2E8F0"
+            strokeWidth="28"
           />
         ) : (
           segments.map((seg) => {
@@ -79,7 +81,7 @@ function StatusDoughnutChart({ stats }) {
                 r={radius}
                 fill="none"
                 stroke={seg.color}
-                strokeWidth="32"
+                strokeWidth="28"
                 strokeDasharray={`${segLength} ${circumference - segLength}`}
                 strokeDashoffset={-offset}
                 transform="rotate(-90 110 110)"
@@ -93,51 +95,30 @@ function StatusDoughnutChart({ stats }) {
           x="110"
           y="106"
           textAnchor="middle"
-          fill="#f8fafc"
-          fontSize="24"
-          fontWeight="700"
+          fill="#0F172A"
+          fontSize="28"
+          fontWeight="800"
         >
           {total}
         </text>
-        <text x="110" y="126" textAnchor="middle" fill="#94a3b8" fontSize="12">
-          {total === 0 ? 'Chưa có đơn' : 'Tổng đơn'}
+        <text x="110" y="128" textAnchor="middle" fill="#64748B" fontSize="12" fontWeight="600">
+          {total === 0 ? 'Chưa có đơn' : 'Tổng đơn hàng'}
         </text>
       </svg>
 
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          gap: '12px 18px',
-          marginTop: '18px',
-          fontSize: '12px',
-          color: '#f8fafc',
-        }}
-      >
-        {total === 0 ? (
-          <span style={{ color: '#94a3b8' }}>Không có dữ liệu</span>
-        ) : (
-          segments.map((seg) => {
-            const pct = ((seg.count / total) * 100).toFixed(1);
-            return (
-              <div key={seg.label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span
-                  style={{
-                    width: '10px',
-                    height: '10px',
-                    borderRadius: '2px',
-                    backgroundColor: seg.color,
-                    display: 'inline-block',
-                  }}
-                />
-                <span>
-                  {seg.label}: {pct}%
-                </span>
+      <div className="chart-legend">
+        {segments.map((seg) => {
+          const pct = total > 0 ? ((seg.count / total) * 100).toFixed(1) : '0.0';
+          return (
+            <div key={seg.label} className="chart-legend-item">
+              <div className="chart-legend-left">
+                <span className="chart-legend-swatch" style={{ backgroundColor: seg.color }} />
+                <span>{seg.label}</span>
               </div>
-            );
-          })
-        )}
+              <span className="chart-legend-pct">{pct}%</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -212,233 +193,258 @@ export default function StatisticsPage() {
     stats.processingCount + stats.deliveringCount + stats.deliveredCount + stats.cancelledCount;
   const pct = (n) => (totalStatusCount > 0 ? ((n * 100) / totalStatusCount).toFixed(1) : '0.0');
 
+  const statusRows = [
+    {
+      key: 'processing',
+      name: 'Chờ xử lý (Processing)',
+      dotClass: 'dot-processing',
+      color: '#2563EB',
+      count: stats.processingCount,
+      revenueLabel: 'Doanh thu dự kiến',
+      revenue: stats.processingRevenue,
+    },
+    {
+      key: 'delivering',
+      name: 'Đang giao hàng (Delivering)',
+      dotClass: 'dot-delivering',
+      color: '#F59E0B',
+      count: stats.deliveringCount,
+      revenueLabel: 'Đang vận chuyển',
+      revenue: stats.deliveringRevenue,
+    },
+    {
+      key: 'delivered',
+      name: 'Đã giao hàng (Delivered)',
+      dotClass: 'dot-delivered',
+      color: '#10B981',
+      count: stats.deliveredCount,
+      revenueLabel: 'Doanh thu thực tế',
+      revenue: stats.deliveredRevenue,
+    },
+    {
+      key: 'cancelled',
+      name: 'Đã hủy (Cancelled)',
+      dotClass: 'dot-cancelled',
+      color: '#EF4444',
+      count: stats.cancelledCount,
+      revenueLabel: 'Giá trị hủy bỏ',
+      revenue: stats.cancelledRevenue,
+    },
+  ];
+
   return (
-    <div className="statistics-page">
-      <div className="dashboard-container">
-        <div className="dashboard-header">
-          <h2>Bảng thống kê hoạt động</h2>
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+    <div className="app-shell">
+      <Header />
+
+      <main className="page-container">
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Bảng thống kê hoạt động</h1>
+            <p className="page-subtitle">
+              Tổng quan doanh thu, đơn hàng và tình trạng kho hàng PhoneStore
+            </p>
+          </div>
+
+          <div className="stats-actions">
             <button
               type="button"
               onClick={handleExportExcel}
               disabled={exporting === 'excel'}
-              className="btn-back btn-export-excel"
+              className="btn btn-export-excel"
             >
               <svg
-                width="18"
-                height="18"
+                width="16"
+                height="16"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="var(--color-success)"
-                strokeWidth="2.5"
+                stroke="currentColor"
+                strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                style={{ marginRight: '8px' }}
               >
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <polyline points="14 2 14 8 20 8" />
                 <line x1="16" y1="13" x2="8" y2="13" />
                 <line x1="16" y1="17" x2="8" y2="17" />
-                <polyline points="10 9 9 9 8 9" />
               </svg>
-              {exporting === 'excel' ? 'Đang xuất...' : 'Xuất Excel'}
+              <span>{exporting === 'excel' ? 'Đang xuất...' : 'Xuất Excel'}</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportPdf}
               disabled={exporting === 'pdf'}
-              className="btn-back btn-export-pdf"
+              className="btn btn-export-pdf"
             >
               <svg
-                width="18"
-                height="18"
+                width="16"
+                height="16"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="var(--color-danger)"
-                strokeWidth="2.5"
+                stroke="currentColor"
+                strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                style={{ marginRight: '8px' }}
               >
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <polyline points="14 2 14 8 20 8" />
                 <line x1="16" y1="13" x2="8" y2="13" />
                 <line x1="16" y1="17" x2="8" y2="17" />
-                <polyline points="10 9 9 9 8 9" />
               </svg>
-              {exporting === 'pdf' ? 'Đang xuất...' : 'Xuất PDF'}
+              <span>{exporting === 'pdf' ? 'Đang xuất...' : 'Xuất PDF'}</span>
             </button>
 
-            <Link to="/" className="btn-back">
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={{ marginRight: '8px' }}
-              >
-                <line x1="19" y1="12" x2="5" y2="12" />
-                <polyline points="12 19 5 12 12 5" />
-              </svg>
-              Quay lại trang chủ
+            <Link to="/" className="back-link">
+              ← Trang chủ
             </Link>
           </div>
         </div>
 
-        {error && (
-          <div
-            style={{
-              background: 'rgba(239, 68, 68, 0.15)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
-              color: '#fca5a5',
-              padding: '12px 16px',
-              borderRadius: '10px',
-              marginBottom: '20px',
-            }}
-          >
-            {error}
-          </div>
-        )}
+        <Alert type="error" message={error} />
 
         {loading ? (
-          <p style={{ color: '#94a3b8', textAlign: 'center', padding: '40px' }}>
-            Đang tải dữ liệu thống kê...
-          </p>
+          <div className="loading-state">
+            <div className="spinner" />
+            <span>Đang tải dữ liệu thống kê...</span>
+          </div>
         ) : (
           <>
-            <div className="metrics-grid">
-              <div className="metric-card card-revenue">
-                <div className="metric-title">Tổng Doanh Thu</div>
-                <div className="metric-value">
-                  {formatNumber(stats.totalRevenue)}{' '}
-                  <span style={{ fontSize: '1.2rem', fontWeight: 500, color: 'var(--color-success)' }}>
-                    VNĐ
+            <section className="metrics-grid" aria-label="Chỉ số tổng quan">
+              <div className="metric-card">
+                <div className="metric-card-top">
+                  <span className="metric-title">Tổng Doanh Thu</span>
+                  <span className="metric-icon metric-icon--blue" aria-hidden="true">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    >
+                      <line x1="12" y1="1" x2="12" y2="23" />
+                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                    </svg>
                   </span>
+                </div>
+                <div className="metric-value">
+                  {formatNumber(stats.totalRevenue)}
+                  <span className="metric-unit">VNĐ</span>
                 </div>
                 <div className="metric-subtitle">Không bao gồm đơn hàng bị hủy</div>
               </div>
 
-              <div className="metric-card card-orders">
-                <div className="metric-title">Tổng Đơn Hàng</div>
+              <div className="metric-card">
+                <div className="metric-card-top">
+                  <span className="metric-title">Tổng Đơn Hàng</span>
+                  <span className="metric-icon metric-icon--green" aria-hidden="true">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    >
+                      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                      <line x1="3" y1="6" x2="21" y2="6" />
+                      <path d="M16 10a4 4 0 0 1-8 0" />
+                    </svg>
+                  </span>
+                </div>
                 <div className="metric-value">{stats.totalOrders}</div>
                 <div className="metric-subtitle">Đơn đặt hàng trên hệ thống</div>
               </div>
 
-              <div className="metric-card card-types">
-                <div className="metric-title">Mẫu Sản Phẩm</div>
+              <div className="metric-card">
+                <div className="metric-card-top">
+                  <span className="metric-title">Mẫu Sản Phẩm</span>
+                  <span className="metric-icon metric-icon--amber" aria-hidden="true">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    >
+                      <rect x="6" y="2" width="12" height="20" rx="2.5" />
+                      <line x1="12" y1="18" x2="12.01" y2="18" />
+                    </svg>
+                  </span>
+                </div>
                 <div className="metric-value">{stats.totalProductTypes}</div>
                 <div className="metric-subtitle">Các mẫu điện thoại trong danh mục</div>
               </div>
 
-              <div className="metric-card card-stock">
-                <div className="metric-title">Số Lượng Trong Kho</div>
+              <div className="metric-card">
+                <div className="metric-card-top">
+                  <span className="metric-title">Số Lượng Trong Kho</span>
+                  <span className="metric-icon metric-icon--sky" aria-hidden="true">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    >
+                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                      <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                      <line x1="12" y1="22.08" x2="12" y2="12" />
+                    </svg>
+                  </span>
+                </div>
                 <div className="metric-value">{formatNumber(stats.totalProductsStock)}</div>
                 <div className="metric-subtitle">Tổng số sản phẩm còn lại</div>
               </div>
-            </div>
+            </section>
 
-            <div className="dashboard-details">
-              <div className="panel">
-                <h3>Trạng thái đơn hàng</h3>
+            <section className="dashboard-details">
+              <div className="stats-panel">
+                <h3 className="stats-panel-title">Chi tiết theo trạng thái đơn hàng</h3>
                 <div className="status-list">
-                  <div className="status-item">
-                    <div className="status-label">
-                      <span className="status-dot dot-processing" />
-                      <span className="status-name">Chờ xử lý (Processing)</span>
-                    </div>
-                    <div className="status-value">
-                      <div className="status-count">
-                        {stats.processingCount} đơn hàng
-                        <span style={{ fontSize: '0.95rem', color: 'var(--color-info)', marginLeft: '5px' }}>
-                          ({pct(stats.processingCount)}%)
-                        </span>
+                  {statusRows.map((row) => {
+                    const rowPct = pct(row.count);
+                    return (
+                      <div key={row.key} className="status-item">
+                        <div className="status-item-top">
+                          <div className="status-label">
+                            <span className={`status-dot ${row.dotClass}`} />
+                            <span className="status-name">{row.name}</span>
+                          </div>
+                          <div className="status-value">
+                            <div className="status-count">
+                              {row.count} đơn hàng
+                              <span className="status-pct" style={{ color: row.color }}>
+                                ({rowPct}%)
+                              </span>
+                            </div>
+                            <div className="status-rev">
+                              {row.revenueLabel}: {formatNumber(row.revenue)} đ
+                            </div>
+                          </div>
+                        </div>
+                        <div className="status-progress-track">
+                          <div
+                            className="status-progress-fill"
+                            style={{ width: `${rowPct}%`, backgroundColor: row.color }}
+                          />
+                        </div>
                       </div>
-                      <div className="status-rev">
-                        Doanh thu dự kiến: {formatNumber(stats.processingRevenue)} đ
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="status-item">
-                    <div className="status-label">
-                      <span className="status-dot dot-delivering" />
-                      <span className="status-name">Đang giao hàng (Delivering)</span>
-                    </div>
-                    <div className="status-value">
-                      <div className="status-count">
-                        {stats.deliveringCount} đơn hàng
-                        <span
-                          style={{ fontSize: '0.95rem', color: 'var(--color-warning)', marginLeft: '5px' }}
-                        >
-                          ({pct(stats.deliveringCount)}%)
-                        </span>
-                      </div>
-                      <div className="status-rev">
-                        Đang vận chuyển: {formatNumber(stats.deliveringRevenue)} đ
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="status-item">
-                    <div className="status-label">
-                      <span className="status-dot dot-delivered" />
-                      <span className="status-name">Đã giao hàng (Delivered)</span>
-                    </div>
-                    <div className="status-value">
-                      <div className="status-count" style={{ color: 'var(--color-success)' }}>
-                        {stats.deliveredCount} đơn hàng
-                        <span
-                          style={{ fontSize: '0.95rem', color: 'var(--color-success)', marginLeft: '5px' }}
-                        >
-                          ({pct(stats.deliveredCount)}%)
-                        </span>
-                      </div>
-                      <div className="status-rev">
-                        Doanh thu thực tế: {formatNumber(stats.deliveredRevenue)} đ
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="status-item">
-                    <div className="status-label">
-                      <span className="status-dot dot-cancelled" />
-                      <span className="status-name">Đã hủy (Cancelled)</span>
-                    </div>
-                    <div className="status-value">
-                      <div className="status-count" style={{ color: 'var(--color-danger)' }}>
-                        {stats.cancelledCount} đơn hàng
-                        <span
-                          style={{ fontSize: '0.95rem', color: 'var(--color-danger)', marginLeft: '5px' }}
-                        >
-                          ({pct(stats.cancelledCount)}%)
-                        </span>
-                      </div>
-                      <div className="status-rev">
-                        Giá trị hủy bỏ: {formatNumber(stats.cancelledRevenue)} đ
-                      </div>
-                    </div>
-                  </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div
-                className="panel"
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
-              >
-                <h3 style={{ alignSelf: 'flex-start', width: '100%' }}>Tỷ lệ trạng thái đơn</h3>
-                <div className="chart-container" style={{ height: 'auto', minHeight: '300px' }}>
-                  <StatusDoughnutChart stats={stats} />
-                </div>
+              <div className="stats-panel">
+                <h3 className="stats-panel-title">Tỷ lệ trạng thái đơn</h3>
+                <StatusDoughnutChart stats={stats} />
               </div>
-            </div>
+            </section>
           </>
         )}
-      </div>
+      </main>
     </div>
   );
 }

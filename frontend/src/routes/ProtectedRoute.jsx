@@ -6,7 +6,12 @@ export default function ProtectedRoute({ children }) {
   const location = useLocation();
 
   if (loading) {
-    return <div style={{ padding: 40, textAlign: 'center' }}>Đang tải...</div>;
+    return (
+      <div className="loading-state" style={{ minHeight: '60vh' }}>
+        <div className="spinner" />
+        <span>Đang xác thực phiên đăng nhập...</span>
+      </div>
+    );
   }
 
   if (!isAuthenticated) {

@@ -35,6 +35,12 @@ export default function RegisterPage() {
     setServerError('');
 
     const errors = {};
+    if (!form.username.trim()) {
+      errors.username = 'Vui lòng nhập tên đăng nhập!';
+    }
+    if (!form.password) {
+      errors.password = 'Vui lòng nhập mật khẩu!';
+    }
     if (!form.fullName.trim()) {
       errors.fullName = 'Vui lòng nhập họ và tên!';
     }
@@ -79,32 +85,53 @@ export default function RegisterPage() {
 
   return (
     <div className="auth-page">
-      <div className="register-container">
-        <h2>📝 Đăng ký</h2>
-        <p className="subtitle">Tạo tài khoản mới tại Phone Store</p>
+      <div className="auth-card auth-card--wide">
+        <div className="auth-brand-head">
+          <div className="auth-icon-circle" aria-hidden="true">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="8.5" cy="7" r="4" />
+              <line x1="20" y1="8" x2="20" y2="14" />
+              <line x1="23" y1="11" x2="17" y2="11" />
+            </svg>
+          </div>
+          <h2>Tạo tài khoản mới</h2>
+          <p className="auth-subtitle">Đăng ký để mua sắm và nhận ưu đãi thành viên tại PhoneStore</p>
+        </div>
 
-        <Alert type="error" message={serverError} variant="auth" />
+        <Alert type="error" message={serverError} />
 
         <form onSubmit={handleSubmit} noValidate>
-          <div className="form-group">
-            <label htmlFor="username">
-              Tên đăng nhập <span className="required">*</span>
+          <div className="auth-form-group">
+            <label htmlFor="username" className="field-label">
+              Tên đăng nhập <span className="field-required">*</span>
             </label>
             <input
               type="text"
               id="username"
               name="username"
+              className="form-input"
               placeholder="Nhập tên đăng nhập"
               value={form.username}
               onChange={handleChange}
               required
             />
+            {fieldErrors.username && <div className="field-error">{fieldErrors.username}</div>}
           </div>
 
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="password">
-                Mật khẩu <span className="required">*</span>
+          <div className="auth-form-row">
+            <div className="auth-form-group">
+              <label htmlFor="password" className="field-label">
+                Mật khẩu <span className="field-required">*</span>
               </label>
               <PasswordInput
                 id="password"
@@ -115,11 +142,12 @@ export default function RegisterPage() {
                 required
                 autoComplete="new-password"
               />
+              {fieldErrors.password && <div className="field-error">{fieldErrors.password}</div>}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="confirmPassword">
-                Xác nhận mật khẩu <span className="required">*</span>
+            <div className="auth-form-group">
+              <label htmlFor="confirmPassword" className="field-label">
+                Xác nhận mật khẩu <span className="field-required">*</span>
               </label>
               <PasswordInput
                 id="confirmPassword"
@@ -131,50 +159,55 @@ export default function RegisterPage() {
                 autoComplete="new-password"
               />
               {fieldErrors.confirmPassword && (
-                <div className="client-error">{fieldErrors.confirmPassword}</div>
+                <div className="field-error">{fieldErrors.confirmPassword}</div>
               )}
             </div>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="fullName">
-              Họ và tên <span className="required">*</span>
+          <div className="auth-form-group">
+            <label htmlFor="fullName" className="field-label">
+              Họ và tên <span className="field-required">*</span>
             </label>
             <input
               type="text"
               id="fullName"
               name="fullName"
+              className="form-input"
               placeholder="Nhập họ và tên"
               value={form.fullName}
               onChange={handleChange}
               required
             />
-            {fieldErrors.fullName && <div className="client-error">{fieldErrors.fullName}</div>}
+            {fieldErrors.fullName && <div className="field-error">{fieldErrors.fullName}</div>}
           </div>
 
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="email">
-                Email <span className="required">*</span>
+          <div className="auth-form-row">
+            <div className="auth-form-group">
+              <label htmlFor="email" className="field-label">
+                Email <span className="field-required">*</span>
               </label>
               <input
                 type="email"
                 id="email"
                 name="email"
+                className="form-input"
                 placeholder="example@email.com"
                 value={form.email}
                 onChange={handleChange}
                 required
               />
-              {fieldErrors.email && <div className="client-error">{fieldErrors.email}</div>}
+              {fieldErrors.email && <div className="field-error">{fieldErrors.email}</div>}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="phoneNumber">Số điện thoại</label>
+            <div className="auth-form-group">
+              <label htmlFor="phoneNumber" className="field-label">
+                Số điện thoại
+              </label>
               <input
                 type="text"
                 id="phoneNumber"
                 name="phoneNumber"
+                className="form-input"
                 placeholder="0123 456 789"
                 value={form.phoneNumber}
                 onChange={handleChange}
@@ -182,17 +215,22 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <button type="submit" className="btn-register" disabled={submitting}>
-            {submitting ? 'Đang đăng ký...' : 'Đăng ký'}
+          <button
+            type="submit"
+            className="btn btn-primary btn-lg auth-submit-btn"
+            disabled={submitting}
+          >
+            {submitting ? 'Đang đăng ký...' : 'Đăng ký tài khoản'}
           </button>
         </form>
 
-        <div className="bottom-links">
-          Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
-        </div>
-
-        <div className="home-link">
-          <Link to="/">← Quay về trang chủ</Link>
+        <div className="auth-footer-links">
+          <div>
+            Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
+          </div>
+          <Link to="/" className="auth-home-link">
+            ← Quay về trang chủ
+          </Link>
         </div>
       </div>
     </div>

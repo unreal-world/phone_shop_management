@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import Header from '../../components/Header';
 import Alert from '../../components/Alert';
+import OrderStatusBadge from '../../components/OrderStatusBadge';
 import orderApi from '../../api/orderApi';
-import { ORDER_STATUS_LIST } from '../../constants/orderStatus';
+import { ORDER_STATUS_LIST, getOrderStatusLabel } from '../../constants/orderStatus';
 import { formatDate, formatVND, getImageUrl, getErrorMessage } from '../../utils/format';
 
 const formatAddress = (addr) => {
@@ -53,7 +55,6 @@ export default function AdminOrdersPage() {
     fetchOrders();
   }, [fetchOrders]);
 
-  // Nhóm đơn hàng theo khách hàng (giữ nguyên thứ tự đã lọc & sắp xếp từ backend)
   const groupedOrders = useMemo(() => {
     const map = new Map();
     for (const order of orders) {
@@ -105,299 +106,249 @@ export default function AdminOrdersPage() {
   };
 
   return (
-    <div className="store-page orders-page">
-      <h2>Quản lý toàn bộ đơn hàng (Admin)</h2>
+    <div className="app-shell">
+      <Header />
 
-      <div
-        style={{
-          marginBottom: '20px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '10px',
-        }}
-      >
-        <Link
-          to="/"
-          style={{ textDecoration: 'none', color: '#007bff', fontWeight: 'bold', fontSize: '15px' }}
-        >
-          ← Quay lại trang chủ
-        </Link>
-      </div>
-
-      <div
-        style={{
-          marginBottom: '25px',
-          background: '#fff',
-          padding: '15px',
-          borderRadius: '8px',
-          boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-          border: '1px solid #e0e0e0',
-        }}
-      >
-        <form
-          onSubmit={handleSearchSubmit}
-          style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}
-        >
-          <input
-            type="text"
-            name="keyword"
-            value={keywordInput}
-            onChange={(e) => setKeywordInput(e.target.value)}
-            placeholder="🔍 Tìm kiếm theo tên khách hàng hoặc tên tài khoản..."
-            style={{
-              flex: 1,
-              minWidth: '260px',
-              padding: '10px 14px',
-              border: '1px solid #ccc',
-              borderRadius: '6px',
-              fontSize: '14px',
-            }}
-          />
-
-          <select
-            name="sort"
-            value={sortParam}
-            onChange={handleSortChange}
-            style={{
-              padding: '10px 14px',
-              border: '1px solid #ccc',
-              borderRadius: '6px',
-              background: '#fff',
-              cursor: 'pointer',
-              fontSize: '14px',
-            }}
-          >
-            <option value="">-- Sắp xếp theo tên khách hàng --</option>
-            <option value="name_asc">Tên khách hàng: A → Z</option>
-            <option value="name_desc">Tên khách hàng: Z → A</option>
-          </select>
-
-          <button
-            type="submit"
-            style={{
-              padding: '10px 22px',
-              backgroundColor: '#007bff',
-              color: 'white',
-              border: 'none',
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '14px',
-            }}
-          >
-            Tìm kiếm
-          </button>
-
-          {(keywordParam || sortParam) && (
-            <button
-              type="button"
-              onClick={handleClearFilter}
-              style={{
-                padding: '10px 18px',
-                backgroundColor: '#6c757d',
-                color: 'white',
-                border: 'none',
-                borderRadius: '6px',
-                fontSize: '14px',
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
-            >
-              Xóa lọc
-            </button>
-          )}
-        </form>
-      </div>
-
-      <Alert type="success" message={successMessage} />
-      <Alert type="error" message={errorMessage} />
-
-      {loading ? (
-        <p style={{ textAlign: 'center', color: '#666' }}>Đang tải đơn hàng...</p>
-      ) : groupedOrders.length === 0 ? (
-        <div
-          className="empty-orders"
-          style={{
-            padding: '40px 20px',
-            background: '#fff',
-            borderRadius: '8px',
-            border: '1px dashed #ccc',
-            marginTop: '20px',
-            textAlign: 'center',
-          }}
-        >
-          {keywordParam ? (
-            <>
-              <p style={{ fontSize: '16px', color: '#555', margin: '0 0 10px' }}>
-                Không tìm thấy đơn hàng nào phù hợp với từ khóa: &quot;<strong>{keywordParam}</strong>
-                &quot;.
-              </p>
-              <button
-                type="button"
-                onClick={handleClearFilter}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#007bff',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  fontSize: '15px',
-                }}
-              >
-                Xem tất cả đơn hàng
-              </button>
-            </>
-          ) : (
-            <p style={{ fontSize: '16px', color: '#666', margin: 0 }}>
-              Hệ thống chưa có đơn hàng nào.
+      <main className="page-container">
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Quản lý đơn hàng</h1>
+            <p className="page-subtitle">
+              Theo dõi, tìm kiếm và cập nhật trạng thái xử lý đơn hàng của toàn bộ khách hàng
             </p>
-          )}
+          </div>
+          <Link to="/" className="back-link">
+            ← Quay lại trang chủ
+          </Link>
         </div>
-      ) : (
-        groupedOrders.map(({ user, orders: userOrders }) => (
-          <div key={user._id}>
-            <div
-              style={{
-                backgroundColor: '#f8f9fa',
-                padding: '10px',
-                borderLeft: '5px solid #007bff',
-                marginTop: '30px',
-                borderRadius: '4px',
-              }}
-            >
-              <h3 style={{ margin: 0, color: '#333' }}>
-                Khách hàng: {user.fullName?.trim() ? user.fullName : user.username}{' '}
-                <span style={{ fontSize: '14px', fontWeight: 'normal', color: '#666' }}>
-                  (Tài khoản: {user.username})
-                </span>
-              </h3>
-              <p style={{ margin: '5px 0 0 0', fontSize: '14px', color: '#666' }}>
-                Email: {user.email || 'N/A'} | SĐT: {user.phoneNumber || 'N/A'}
-              </p>
+
+        <section className="catalog-toolbar" aria-label="Tìm kiếm và sắp xếp đơn hàng">
+          <form onSubmit={handleSearchSubmit} className="search-filter-form">
+            <div className="search-input-wrap">
+              <span className="search-input-icon" aria-hidden="true">
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </span>
+              <input
+                type="text"
+                name="keyword"
+                className="form-input"
+                value={keywordInput}
+                onChange={(e) => setKeywordInput(e.target.value)}
+                placeholder="Tìm kiếm theo tên khách hàng, tài khoản, người nhận hoặc mã đơn..."
+              />
             </div>
 
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ width: '80px' }}>Mã đơn hàng</th>
-                  <th style={{ width: '80px' }}>Hình ảnh sản phẩm</th>
-                  <th style={{ width: '250px' }}>Tên sản phẩm</th>
-                  <th style={{ width: '200px' }}>Giá trị đơn hàng</th>
-                  <th>Ngày đặt</th>
-                  <th>Người nhận</th>
-                  <th>SĐT giao hàng</th>
-                  <th>Địa chỉ giao hàng</th>
-                  <th>Trạng thái hiện tại</th>
-                  <th>Cập nhật trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
-                {userOrders.map((order) => (
-                  <tr key={order._id}>
-                    <td style={{ fontSize: '12px', wordBreak: 'break-all' }}>{order._id}</td>
-                    <td>
-                      <div className="order-product-images">
-                        {(order.items || []).map((item, idx) =>
-                          item.product?.image ? (
-                            <img
-                              key={item._id || idx}
-                              src={getImageUrl(item.product.image)}
-                              alt={item.product.productName || 'Sản phẩm'}
-                              style={{
-                                width: '35px',
-                                height: '35px',
-                                objectFit: 'cover',
-                                borderRadius: '4px',
-                                border: '1px solid #ddd',
-                              }}
-                            />
-                          ) : null
-                        )}
-                      </div>
-                    </td>
-                    <td style={{ textAlign: 'left', padding: '10px 15px' }}>
-                      {(order.items || []).map((item, idx) => (
-                        <div
-                          key={item._id || idx}
-                          style={{ marginBottom: '4px', fontSize: '0.95em', color: '#333' }}
-                        >
-                          {item.product?.productName || 'Sản phẩm'} (x{item.quantity})
-                        </div>
-                      ))}
-                    </td>
-                    <td
-                      style={{
-                        fontWeight: 'bold',
-                        lineHeight: 1.5,
-                        textAlign: 'left',
-                        padding: '10px 15px',
-                      }}
-                    >
-                      {order.discount > 0 ? (
-                        <>
-                          <div style={{ fontSize: '0.85em', color: '#777', fontWeight: 'normal' }}>
-                            Giá gốc:{' '}
-                            <span style={{ textDecoration: 'line-through' }}>
-                              {formatVND(order.rawTotal)}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: '0.85em', color: '#28a745', fontWeight: 'normal' }}>
-                            Giảm giá: -{formatVND(order.discount)}
-                          </div>
-                          <div style={{ color: '#e44d26', marginTop: '3px' }}>
-                            Tổng: {formatVND(order.finalTotal)}
-                          </div>
-                        </>
-                      ) : (
-                        <div style={{ color: '#e44d26', textAlign: 'center' }}>
-                          {formatVND(order.finalTotal > 0 ? order.finalTotal : order.rawTotal)}
-                        </div>
-                      )}
-                    </td>
-                    <td>{formatDate(order.orderDate)}</td>
-                    <td>{order.receiver}</td>
-                    <td>{order.phoneNumber}</td>
-                    <td>{formatAddress(order.address)}</td>
-                    <td className={`status-${order.orderStatus}`}>{order.orderStatus}</td>
-                    <td>
-                      <form
-                        onSubmit={(e) => handleUpdateStatus(e, order._id)}
-                        style={{
-                          margin: 0,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                        }}
-                      >
-                        <select
-                          value={statusDrafts[order._id] || order.orderStatus}
-                          onChange={(e) =>
-                            setStatusDrafts((prev) => ({
-                              ...prev,
-                              [order._id]: e.target.value,
-                            }))
-                          }
-                        >
-                          {ORDER_STATUS_LIST.map((st) => (
-                            <option key={st} value={st}>
-                              {st}
-                            </option>
-                          ))}
-                        </select>
-                        <button type="submit" className="btn-update">
-                          Lưu
-                        </button>
-                      </form>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <select
+              name="sort"
+              className="form-select sort-select"
+              value={sortParam}
+              onChange={handleSortChange}
+            >
+              <option value="">Sắp xếp theo tên khách hàng</option>
+              <option value="name_asc">Tên khách hàng: A → Z</option>
+              <option value="name_desc">Tên khách hàng: Z → A</option>
+            </select>
+
+            <button type="submit" className="btn btn-primary">
+              Tìm kiếm
+            </button>
+
+            {(keywordParam || sortParam) && (
+              <button type="button" onClick={handleClearFilter} className="btn btn-secondary">
+                Xóa lọc
+              </button>
+            )}
+          </form>
+        </section>
+
+        <Alert type="success" message={successMessage} />
+        <Alert type="error" message={errorMessage} />
+
+        {loading ? (
+          <div className="loading-state">
+            <div className="spinner" />
+            <span>Đang tải danh sách đơn hàng...</span>
           </div>
-        ))
-      )}
+        ) : groupedOrders.length === 0 ? (
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+            </div>
+            {keywordParam ? (
+              <>
+                <h3>Không tìm thấy đơn hàng phù hợp</h3>
+                <p>Không có đơn hàng nào khớp với từ khóa &quot;{keywordParam}&quot;.</p>
+                <button type="button" onClick={handleClearFilter} className="btn btn-soft-primary">
+                  Xem tất cả đơn hàng
+                </button>
+              </>
+            ) : (
+              <>
+                <h3>Chưa có đơn hàng nào</h3>
+                <p>Hệ thống chưa ghi nhận đơn đặt hàng nào từ khách hàng.</p>
+              </>
+            )}
+          </div>
+        ) : (
+          groupedOrders.map(({ user, orders: userOrders }) => {
+            const customerName = user.fullName?.trim() ? user.fullName : user.username;
+            const initial = (customerName || 'K').trim().charAt(0).toUpperCase();
+            return (
+              <section key={user._id} className="orders-card">
+                <div className="customer-group-header">
+                  <div className="customer-group-identity">
+                    <div className="customer-avatar">{initial}</div>
+                    <div>
+                      <h3 className="customer-group-name">
+                        {customerName}
+                        <span className="customer-group-handle">@{user.username}</span>
+                      </h3>
+                      <div className="customer-group-meta">
+                        <span>Email: {user.email || 'N/A'}</span>
+                        <span>·</span>
+                        <span>SĐT: {user.phoneNumber || 'N/A'}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <span className="cart-count-pill">{userOrders.length} đơn hàng</span>
+                </div>
+
+                <div className="table-scroll">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Mã đơn</th>
+                        <th>Ảnh</th>
+                        <th>Sản phẩm</th>
+                        <th>Giá trị</th>
+                        <th>Ngày đặt</th>
+                        <th>Người nhận</th>
+                        <th>SĐT</th>
+                        <th>Địa chỉ</th>
+                        <th>Trạng thái</th>
+                        <th>Cập nhật</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {userOrders.map((order) => (
+                        <tr key={order._id}>
+                          <td>
+                            <span className="order-id-code" title={order._id}>
+                              {order._id}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="order-thumbs">
+                              {(order.items || []).map((item, idx) =>
+                                item.product?.image ? (
+                                  <img
+                                    key={item._id || idx}
+                                    src={getImageUrl(item.product.image)}
+                                    alt={item.product.productName || 'Sản phẩm'}
+                                    className="order-thumb-img"
+                                  />
+                                ) : null
+                              )}
+                            </div>
+                          </td>
+                          <td>
+                            <div className="order-products-list">
+                              {(order.items || []).map((item, idx) => (
+                                <div key={item._id || idx} className="order-product-line">
+                                  {item.product?.productName || 'Sản phẩm'}
+                                  <span className="order-product-qty">×{item.quantity}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </td>
+                          <td>
+                            <div className="order-pricing">
+                              {order.discount > 0 ? (
+                                <>
+                                  <span className="order-price-raw">{formatVND(order.rawTotal)}</span>
+                                  <span className="order-price-discount">
+                                    Giảm -{formatVND(order.discount)}
+                                  </span>
+                                  <span className="order-price-final">
+                                    {formatVND(order.finalTotal)}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="order-price-final">
+                                  {formatVND(order.finalTotal > 0 ? order.finalTotal : order.rawTotal)}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="order-date-cell">{formatDate(order.orderDate)}</td>
+                          <td>{order.receiver}</td>
+                          <td>{order.phoneNumber}</td>
+                          <td className="order-address-cell">{formatAddress(order.address)}</td>
+                          <td>
+                            <OrderStatusBadge status={order.orderStatus} />
+                          </td>
+                          <td>
+                            <form
+                              onSubmit={(e) => handleUpdateStatus(e, order._id)}
+                              className="status-update-form"
+                            >
+                              <select
+                                className="form-select status-update-select"
+                                value={statusDrafts[order._id] || order.orderStatus}
+                                onChange={(e) =>
+                                  setStatusDrafts((prev) => ({
+                                    ...prev,
+                                    [order._id]: e.target.value,
+                                  }))
+                                }
+                              >
+                                {ORDER_STATUS_LIST.map((st) => (
+                                  <option key={st} value={st}>
+                                    {getOrderStatusLabel(st)}
+                                  </option>
+                                ))}
+                              </select>
+                              <button type="submit" className="btn btn-primary btn-sm">
+                                Lưu
+                              </button>
+                            </form>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            );
+          })
+        )}
+      </main>
     </div>
   );
 }

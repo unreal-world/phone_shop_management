@@ -6,7 +6,12 @@ export default function AdminRoute({ children }) {
   const location = useLocation();
 
   if (loading) {
-    return <div style={{ padding: 40, textAlign: 'center' }}>Đang tải...</div>;
+    return (
+      <div className="loading-state" style={{ minHeight: '60vh' }}>
+        <div className="spinner" />
+        <span>Đang kiểm tra quyền truy cập...</span>
+      </div>
+    );
   }
 
   if (!isAuthenticated) {
