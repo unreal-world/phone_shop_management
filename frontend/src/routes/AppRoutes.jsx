@@ -17,6 +17,7 @@ import ProductFormPage from '../pages/admin/ProductFormPage';
 import AdminOrdersPage from '../pages/admin/AdminOrdersPage';
 import StatisticsPage from '../pages/admin/StatisticsPage';
 import StaffManagementPage from '../pages/admin/StaffManagementPage';
+import AdminChatPage from '../pages/admin/AdminChatPage';
 
 export default function AppRoutes() {
   return (
@@ -60,6 +61,14 @@ export default function AppRoutes() {
         element={
           <RoleRoute allowedRoles={['ADMIN', 'STAFF']}>
             <AdminOrdersPage />
+          </RoleRoute>
+        }
+      />
+      <Route
+        path="/admin/chat"
+        element={
+          <RoleRoute allowedRoles={['ADMIN', 'STAFF']}>
+            <AdminChatPage />
           </RoleRoute>
         }
       />

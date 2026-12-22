@@ -1,11 +1,13 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useChat } from '../context/ChatContext';
 import NotificationBell from './NotificationBell';
 
 export default function Header() {
   const { user, isAuthenticated, isAdmin, isStaff, isManager, logout } = useAuth();
   const { itemCount } = useCart();
+  const { unreadChatCount } = useChat();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -84,12 +86,25 @@ export default function Header() {
               )}
 
               {isManager && (
-                <Link
-                  to="/admin/orders"
-                  className={`nav-link${isActive('/admin/orders') ? ' nav-link--active' : ''}`}
-                >
-                  Quản lý đơn hàng
-                </Link>
+                <>
+                  <Link
+                    to="/admin/orders"
+                    className={`nav-link${isActive('/admin/orders') ? ' nav-link--active' : ''}`}
+                  >
+                    Quản lý đơn hàng
+                  </Link>
+                  <Link
+                    to="/admin/chat"
+                    className={`nav-link${isActive('/admin/chat') ? ' nav-link--active' : ''}`}
+                  >
+                    <span>Tin nhắn</span>
+                    {unreadChatCount > 0 && (
+                      <span className="nav-unread-badge">
+                        {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                      </span>
+                    )}
+                  </Link>
+                </>
               )}
 
               {isAdmin && (

@@ -8,6 +8,7 @@ import './assets/css/cart.css';
 import './assets/css/orders.css';
 import './assets/css/statistics.css';
 import './assets/css/staff.css';
+import './assets/css/chat.css';
 import App from './App';
 
 createRoot(document.getElementById('root')).render(

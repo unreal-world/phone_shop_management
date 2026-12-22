@@ -4,12 +4,21 @@ const cors = require('cors');
 const routes = require('./routes');
 const AppError = require('./utils/AppError');
 const errorHandler = require('./middlewares/errorHandler');
+const { getAllowedOrigins } = require('./config/socket');
 
 const app = express();
+const allowedOrigins = getAllowedOrigins();
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
     credentials: true,
     exposedHeaders: ['Content-Disposition'],
   })
