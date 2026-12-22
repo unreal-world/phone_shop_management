@@ -20,6 +20,28 @@ orderSubject.addObserver(new AdminObserver());
 orderSubject.addObserver(new StaffObserver());
 orderSubject.addObserver(new CustomerObserver());
 
+const STATUS_NOTIFICATION_MAP = {
+  PROCESSING: {
+    title: 'Đơn hàng đang được xử lý',
+    buildMessage: (shortId) => `Đơn hàng #${shortId} của bạn đang được cửa hàng xử lý.`,
+  },
+  DELIVERING: {
+    title: 'Đơn hàng đang được giao',
+    buildMessage: (shortId) =>
+      `Đơn hàng #${shortId} đã được bàn giao cho đơn vị vận chuyển và đang trên đường đến bạn.`,
+  },
+  DELIVERED: {
+    title: 'Giao hàng thành công',
+    buildMessage: (shortId) =>
+      `Đơn hàng #${shortId} đã được giao thành công. Cảm ơn bạn đã mua sắm tại PhoneStore!`,
+  },
+  CANCELLED: {
+    title: 'Đơn hàng đã bị hủy',
+    buildMessage: (shortId) =>
+      `Đơn hàng #${shortId} của bạn đã bị hủy. Vui lòng liên hệ cửa hàng nếu cần hỗ trợ.`,
+  },
+};
+
 const attachOrderComputedFields = (order) => {
   const obj = order.toObject ? order.toObject() : { ...order };
   const rawTotal = (obj.items || []).reduce((sum, item) => sum + (item.totalPrice || 0), 0);
@@ -132,7 +154,14 @@ const createOrder = async (user, payload) => {
   });
 
   // Observer Pattern: thông báo đơn hàng mới
-  orderSubject.notifyObservers(`Đơn hàng mới đã được tạo: ${order._id}`);
+  const shortOrderId = order._id.toString().slice(-6).toUpperCase();
+  orderSubject.notifyObservers(`Đơn hàng mới đã được tạo: ${order._id}`, {
+    userId: user._id,
+    orderId: order._id,
+    title: 'Đặt hàng thành công',
+    customerMessage: `Đơn hàng #${shortOrderId} đã được tiếp nhận và đang chờ cửa hàng xử lý.`,
+    type: 'ORDER_CREATED',
+  });
 
   // Trừ tồn kho (giữ đúng hành vi code Java cũ)
   for (const item of validCartItems) {
@@ -178,8 +207,9 @@ const getMyOrders = async (userId) => {
 };
 
 const getAllOrders = async ({ keyword, sort }) => {
+  const dateSortDir = sort === 'date_asc' ? 1 : -1;
   const allOrders = await Order.find()
-    .sort({ orderDate: -1 })
+    .sort({ orderDate: dateSortDir })
     .populate('user', 'username fullName email phoneNumber role')
     .populate('updatedBy', 'username fullName role')
     .populate('items.product', 'productName image price');
@@ -253,6 +283,19 @@ const updateOrderStatus = async (orderId, status, updatedByUserId = null) => {
 
   if (!order) {
     throw new AppError('Không tìm thấy đơn hàng!', 404);
+  }
+
+  const customerId = order.user?._id || order.user;
+  const shortOrderId = order._id.toString().slice(-6).toUpperCase();
+  const meta = STATUS_NOTIFICATION_MAP[status];
+  if (customerId && meta) {
+    orderSubject.notifyObservers(`Đơn hàng ${order._id} chuyển sang trạng thái ${status}`, {
+      userId: customerId,
+      orderId: order._id,
+      title: meta.title,
+      customerMessage: meta.buildMessage(shortOrderId),
+      type: status,
+    });
   }
 
   return attachOrderComputedFields(order);

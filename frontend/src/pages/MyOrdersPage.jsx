@@ -90,16 +90,13 @@ export default function MyOrdersPage() {
         ) : (
           <div className="orders-card">
             <div className="table-scroll">
-              <table className="data-table">
+              <table className="data-table data-table--orders">
                 <thead>
                   <tr>
-                    <th>Hình ảnh</th>
+                    <th>Đơn hàng</th>
                     <th>Sản phẩm</th>
-                    <th>Giá trị đơn hàng</th>
-                    <th>Ngày đặt</th>
-                    <th>Người nhận</th>
-                    <th>SĐT</th>
-                    <th>Địa chỉ</th>
+                    <th>Giá trị</th>
+                    <th>Giao hàng</th>
                     <th>Trạng thái</th>
                   </tr>
                 </thead>
@@ -107,25 +104,30 @@ export default function MyOrdersPage() {
                   {orders.map((order) => (
                     <tr key={order._id}>
                       <td>
-                        <div className="order-thumbs">
-                          {(order.items || []).map((item, idx) =>
-                            item.product?.image ? (
-                              <img
-                                key={item._id || idx}
-                                src={getImageUrl(item.product.image)}
-                                alt={item.product.productName || 'Sản phẩm'}
-                                className="order-thumb-img"
-                              />
-                            ) : null
-                          )}
+                        <div className="order-meta-cell">
+                          <span className="order-id-code" title={order._id}>
+                            #{order._id.slice(-8).toUpperCase()}
+                          </span>
+                          <span className="order-date-cell">{formatDate(order.orderDate)}</span>
                         </div>
                       </td>
                       <td>
-                        <div className="order-products-list">
+                        <div className="order-items-stack">
                           {(order.items || []).map((item, idx) => (
-                            <div key={item._id || idx} className="order-product-line">
-                              {item.product?.productName || 'Sản phẩm'}
-                              <span className="order-product-qty">×{item.quantity}</span>
+                            <div key={item._id || idx} className="order-item-row">
+                              {item.product?.image ? (
+                                <img
+                                  src={getImageUrl(item.product.image)}
+                                  alt={item.product.productName || 'Sản phẩm'}
+                                  className="order-thumb-img"
+                                />
+                              ) : (
+                                <span className="order-thumb-fallback">—</span>
+                              )}
+                              <span className="order-product-line">
+                                {item.product?.productName || 'Sản phẩm'}
+                                <span className="order-product-qty">×{item.quantity}</span>
+                              </span>
                             </div>
                           ))}
                         </div>
@@ -136,7 +138,7 @@ export default function MyOrdersPage() {
                             <>
                               <span className="order-price-raw">{formatVND(order.rawTotal)}</span>
                               <span className="order-price-discount">
-                                Giảm -{formatVND(order.discount)}
+                                -{formatVND(order.discount)}
                               </span>
                               <span className="order-price-final">
                                 {formatVND(order.finalTotal)}
@@ -149,10 +151,15 @@ export default function MyOrdersPage() {
                           )}
                         </div>
                       </td>
-                      <td className="order-date-cell">{formatDate(order.orderDate)}</td>
-                      <td>{order.receiver}</td>
-                      <td>{order.phoneNumber}</td>
-                      <td className="order-address-cell">{formatAddress(order.address)}</td>
+                      <td>
+                        <div className="order-shipping-cell">
+                          <div className="order-shipping-person">
+                            <strong>{order.receiver}</strong>
+                            <span>· {order.phoneNumber}</span>
+                          </div>
+                          <div className="order-address-cell">{formatAddress(order.address)}</div>
+                        </div>
+                      </td>
                       <td>
                         <OrderStatusBadge status={order.orderStatus} />
                       </td>

@@ -14,9 +14,9 @@ class OrderNotificationSubject extends OrderSubject {
     this.observers = this.observers.filter((obs) => obs !== observer);
   }
 
-  notifyObservers(message) {
+  notifyObservers(message, context = null) {
     for (const observer of this.observers) {
-      observer.update(message);
+      observer.update(message, context);
     }
   }
 }

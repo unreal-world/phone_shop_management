@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Header from '../../components/Header';
 import Alert from '../../components/Alert';
@@ -21,6 +21,7 @@ export default function AdminOrdersPage() {
   const [orders, setOrders] = useState([]);
   const [statusDrafts, setStatusDrafts] = useState({});
   const [loading, setLoading] = useState(true);
+  const hasLoadedRef = useRef(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -28,8 +29,24 @@ export default function AdminOrdersPage() {
     setKeywordInput(keywordParam);
   }, [keywordParam]);
 
+  useEffect(() => {
+    const trimmed = keywordInput.trim();
+    if (trimmed === keywordParam) return;
+
+    const timer = setTimeout(() => {
+      const next = {};
+      if (trimmed) next.keyword = trimmed;
+      if (sortParam) next.sort = sortParam;
+      setSearchParams(next, { replace: true });
+    }, 200);
+
+    return () => clearTimeout(timer);
+  }, [keywordInput, keywordParam, sortParam, setSearchParams]);
+
   const fetchOrders = useCallback(async () => {
-    setLoading(true);
+    if (!hasLoadedRef.current) {
+      setLoading(true);
+    }
     setErrorMessage('');
     try {
       const params = {};
@@ -38,6 +55,7 @@ export default function AdminOrdersPage() {
       const res = await orderApi.getAllOrders(params);
       const list = res.data?.data || [];
       setOrders(list);
+      hasLoadedRef.current = true;
 
       const drafts = {};
       for (const order of list) {
@@ -153,6 +171,16 @@ export default function AdminOrdersPage() {
                 onChange={(e) => setKeywordInput(e.target.value)}
                 placeholder="Tìm kiếm theo tên khách hàng, tài khoản, người nhận hoặc mã đơn..."
               />
+              {keywordInput && (
+                <button
+                  type="button"
+                  className="search-clear-btn"
+                  onClick={() => setKeywordInput('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                >
+                  ×
+                </button>
+              )}
             </div>
 
             <select
@@ -161,20 +189,12 @@ export default function AdminOrdersPage() {
               value={sortParam}
               onChange={handleSortChange}
             >
-              <option value="">Sắp xếp theo tên khách hàng</option>
+              <option value="">Sắp xếp: Mặc định</option>
+              <option value="date_desc">Ngày đặt: Mới nhất</option>
+              <option value="date_asc">Ngày đặt: Cũ nhất</option>
               <option value="name_asc">Tên khách hàng: A → Z</option>
               <option value="name_desc">Tên khách hàng: Z → A</option>
             </select>
-
-            <button type="submit" className="btn btn-primary">
-              Tìm kiếm
-            </button>
-
-            {(keywordParam || sortParam) && (
-              <button type="button" onClick={handleClearFilter} className="btn btn-secondary">
-                Xóa lọc
-              </button>
-            )}
           </form>
         </section>
 
@@ -245,19 +265,14 @@ export default function AdminOrdersPage() {
                 </div>
 
                 <div className="table-scroll">
-                  <table className="data-table">
+                  <table className="data-table data-table--orders">
                     <thead>
                       <tr>
-                        <th>Mã đơn</th>
-                        <th>Ảnh</th>
+                        <th>Đơn hàng</th>
                         <th>Sản phẩm</th>
                         <th>Giá trị</th>
-                        <th>Ngày đặt</th>
-                        <th>Người nhận</th>
-                        <th>SĐT</th>
-                        <th>Địa chỉ</th>
+                        <th>Giao hàng</th>
                         <th>Trạng thái</th>
-                        <th>Người xử lý</th>
                         <th>Cập nhật</th>
                       </tr>
                     </thead>
@@ -265,30 +280,32 @@ export default function AdminOrdersPage() {
                       {userOrders.map((order) => (
                         <tr key={order._id}>
                           <td>
-                            <span className="order-id-code" title={order._id}>
-                              {order._id}
-                            </span>
-                          </td>
-                          <td>
-                            <div className="order-thumbs">
-                              {(order.items || []).map((item, idx) =>
-                                item.product?.image ? (
-                                  <img
-                                    key={item._id || idx}
-                                    src={getImageUrl(item.product.image)}
-                                    alt={item.product.productName || 'Sản phẩm'}
-                                    className="order-thumb-img"
-                                  />
-                                ) : null
-                              )}
+                            <div className="order-meta-cell">
+                              <span className="order-id-code" title={order._id}>
+                                #{order._id.slice(-8).toUpperCase()}
+                              </span>
+                              <span className="order-date-cell">
+                                {formatDate(order.orderDate)}
+                              </span>
                             </div>
                           </td>
                           <td>
-                            <div className="order-products-list">
+                            <div className="order-items-stack">
                               {(order.items || []).map((item, idx) => (
-                                <div key={item._id || idx} className="order-product-line">
-                                  {item.product?.productName || 'Sản phẩm'}
-                                  <span className="order-product-qty">×{item.quantity}</span>
+                                <div key={item._id || idx} className="order-item-row">
+                                  {item.product?.image ? (
+                                    <img
+                                      src={getImageUrl(item.product.image)}
+                                      alt={item.product.productName || 'Sản phẩm'}
+                                      className="order-thumb-img"
+                                    />
+                                  ) : (
+                                    <span className="order-thumb-fallback">—</span>
+                                  )}
+                                  <span className="order-product-line">
+                                    {item.product?.productName || 'Sản phẩm'}
+                                    <span className="order-product-qty">×{item.quantity}</span>
+                                  </span>
                                 </div>
                               ))}
                             </div>
@@ -299,7 +316,7 @@ export default function AdminOrdersPage() {
                                 <>
                                   <span className="order-price-raw">{formatVND(order.rawTotal)}</span>
                                   <span className="order-price-discount">
-                                    Giảm -{formatVND(order.discount)}
+                                    -{formatVND(order.discount)}
                                   </span>
                                   <span className="order-price-final">
                                     {formatVND(order.finalTotal)}
@@ -312,24 +329,29 @@ export default function AdminOrdersPage() {
                               )}
                             </div>
                           </td>
-                          <td className="order-date-cell">{formatDate(order.orderDate)}</td>
-                          <td>{order.receiver}</td>
-                          <td>{order.phoneNumber}</td>
-                          <td className="order-address-cell">{formatAddress(order.address)}</td>
                           <td>
-                            <OrderStatusBadge status={order.orderStatus} />
+                            <div className="order-shipping-cell">
+                              <div className="order-shipping-person">
+                                <strong>{order.receiver}</strong>
+                                <span>· {order.phoneNumber}</span>
+                              </div>
+                              <div className="order-address-cell">
+                                {formatAddress(order.address)}
+                              </div>
+                            </div>
                           </td>
                           <td>
-                            {order.updatedBy ? (
-                              <span className="order-handler-chip">
-                                {order.updatedBy.fullName?.trim() || order.updatedBy.username}
-                                <span className="order-handler-role">
-                                  {order.updatedBy.role === 'ADMIN' ? 'Admin' : 'NV'}
+                            <div className="order-status-cell">
+                              <OrderStatusBadge status={order.orderStatus} />
+                              {order.updatedBy && (
+                                <span className="order-handler-chip">
+                                  {order.updatedBy.fullName?.trim() || order.updatedBy.username}
+                                  <span className="order-handler-role">
+                                    {order.updatedBy.role === 'ADMIN' ? 'Admin' : 'NV'}
+                                  </span>
                                 </span>
-                              </span>
-                            ) : (
-                              <span style={{ color: 'var(--text-muted)' }}>—</span>
-                            )}
+                              )}
+                            </div>
                           </td>
                           <td>
                             <form

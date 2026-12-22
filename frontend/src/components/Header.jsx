@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import NotificationBell from './NotificationBell';
 
 export default function Header() {
   const { user, isAuthenticated, isAdmin, isStaff, isManager, logout } = useAuth();
@@ -43,7 +44,10 @@ export default function Header() {
 
         <nav className="header-nav" aria-label="Điều hướng chính">
           {(!isAuthenticated || !isManager) && (
-            <Link to="/cart" className="header-cart-btn">
+            <Link
+              to="/cart"
+              className={`header-cart-btn${isActive('/cart') ? ' header-cart-btn--active' : ''}`}
+            >
               <svg
                 width="17"
                 height="17"
@@ -68,12 +72,15 @@ export default function Header() {
           {isAuthenticated ? (
             <>
               {!isManager && (
-                <Link
-                  to="/my-orders"
-                  className={`nav-link${isActive('/my-orders') ? ' nav-link--active' : ''}`}
-                >
-                  Đơn hàng của tôi
-                </Link>
+                <>
+                  <Link
+                    to="/my-orders"
+                    className={`nav-link${isActive('/my-orders') ? ' nav-link--active' : ''}`}
+                  >
+                    Đơn hàng của tôi
+                  </Link>
+                  <NotificationBell />
+                </>
               )}
 
               {isManager && (
@@ -104,7 +111,11 @@ export default function Header() {
 
               <span className="header-divider" aria-hidden="true" />
 
-              <Link to="/profile" className="header-user-chip" title="Quản lý tài khoản">
+              <Link
+                to="/profile"
+                className={`header-user-chip${isActive('/profile') ? ' header-user-chip--active' : ''}`}
+                title="Quản lý tài khoản"
+              >
                 <span className="header-user-avatar">{avatarLetter}</span>
                 <span>{displayName}</span>
                 {(isAdmin || isStaff) && (

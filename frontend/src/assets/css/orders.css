@@ -71,27 +71,30 @@
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 820px;
+}
+
+.data-table--orders {
+  min-width: 920px;
 }
 
 .data-table thead th {
   background: var(--bg-subtle);
   color: var(--text-secondary);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 13px 16px;
+  letter-spacing: 0.04em;
+  padding: 12px 14px;
   text-align: left;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
 .data-table tbody td {
-  padding: 15px 16px;
+  padding: 14px;
   border-bottom: 1px solid var(--bg-subtle);
   vertical-align: middle;
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   color: var(--text-primary);
 }
 
@@ -103,52 +106,74 @@
   background-color: #fafcff;
 }
 
+.order-meta-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
 .order-id-code {
   display: inline-block;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.76rem;
-  color: var(--text-secondary);
-  background: var(--bg-subtle);
-  padding: 3px 8px;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-50);
+  border: 1px solid var(--primary-100);
+  padding: 2px 7px;
   border-radius: var(--radius-xs);
-  max-width: 110px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.order-thumbs {
+.order-items-stack {
   display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.order-item-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .order-thumb-img {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   object-fit: contain;
   border-radius: var(--radius-xs);
   border: 1px solid var(--border);
   background: #f8fafc;
   padding: 3px;
+  flex-shrink: 0;
 }
 
-.order-products-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.order-thumb-fallback {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .order-product-line {
-  font-size: 0.87rem;
+  font-size: 0.86rem;
   font-weight: 600;
   color: var(--text-primary);
+  line-height: 1.35;
 }
 
 .order-product-qty {
   color: var(--primary);
   font-weight: 700;
   margin-left: 4px;
+  white-space: nowrap;
 }
 
 .order-pricing {
@@ -159,34 +184,61 @@
 }
 
 .order-price-raw {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
   text-decoration: line-through;
 }
 
 .order-price-discount {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--success-text);
 }
 
 .order-price-final {
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 800;
   color: var(--primary);
 }
 
 .order-date-cell {
   white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.order-shipping-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 240px;
+}
+
+.order-shipping-person {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.order-shipping-person span {
   color: var(--text-secondary);
-  font-size: 0.84rem;
+  font-weight: 500;
 }
 
 .order-address-cell {
-  max-width: 220px;
   color: var(--text-secondary);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   line-height: 1.4;
+}
+
+.order-status-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 .status-update-form {
@@ -197,27 +249,27 @@
 
 .status-update-select {
   width: auto !important;
-  min-width: 145px;
-  padding: 6px 10px !important;
-  font-size: 0.82rem !important;
+  min-width: 132px;
+  padding: 6px 8px !important;
+  font-size: 0.8rem !important;
 }
 
 .order-handler-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.82rem;
+  gap: 5px;
+  font-size: 0.76rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .order-handler-role {
-  padding: 2px 6px;
+  padding: 1px 6px;
   border-radius: var(--radius-full);
   background: var(--primary-50);
   border: 1px solid var(--primary-200);
   color: var(--primary);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
 }

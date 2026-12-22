@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../../components/Header';
 import Alert from '../../components/Alert';
@@ -19,6 +19,7 @@ export default function StaffManagementPage() {
   const [keyword, setKeyword] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [loading, setLoading] = useState(true);
+  const hasLoadedRef = useRef(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -27,12 +28,24 @@ export default function StaffManagementPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === keyword) return;
+    const timer = setTimeout(() => {
+      setKeyword(trimmed);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [searchInput, keyword]);
+
   const fetchStaff = useCallback(async () => {
-    setLoading(true);
+    if (!hasLoadedRef.current) {
+      setLoading(true);
+    }
     try {
       const params = keyword.trim() ? { keyword: keyword.trim() } : {};
       const res = await userApi.getStaffList(params);
       setStaffList(res.data?.data || []);
+      hasLoadedRef.current = true;
     } catch (err) {
       setErrorMessage(getErrorMessage(err, 'Không thể tải danh sách nhân viên.'));
     } finally {
@@ -230,17 +243,17 @@ export default function StaffManagementPage() {
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Tìm theo tên, tài khoản, email hoặc số điện thoại..."
               />
+              {searchInput && (
+                <button
+                  type="button"
+                  className="search-clear-btn"
+                  onClick={() => setSearchInput('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                >
+                  ×
+                </button>
+              )}
             </div>
-
-            <button type="submit" className="btn btn-primary">
-              Tìm kiếm
-            </button>
-
-            {keyword && (
-              <button type="button" onClick={handleClearSearch} className="btn btn-secondary">
-                Xóa lọc
-              </button>
-            )}
           </form>
 
           <button type="button" onClick={openCreateForm} className="btn btn-primary">

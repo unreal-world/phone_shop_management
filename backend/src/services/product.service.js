@@ -59,7 +59,7 @@ const validateProductFields = ({ productName, brand, price, description, stockQu
   }
 };
 
-const getProducts = async ({ keyword, sort, isAdmin }) => {
+const getProducts = async ({ keyword, brand, minPrice, maxPrice, sort, isAdmin }) => {
   const filter = {};
   if (!isAdmin) {
     filter.isDeleted = false;
@@ -67,6 +67,25 @@ const getProducts = async ({ keyword, sort, isAdmin }) => {
 
   if (isNonEmpty(keyword)) {
     filter.productName = { $regex: escapeRegex(keyword.trim()), $options: 'i' };
+  }
+
+  if (isNonEmpty(brand)) {
+    filter.brand = { $regex: `^${escapeRegex(brand.trim())}$`, $options: 'i' };
+  }
+
+  const parsedMin = minPrice !== undefined && minPrice !== '' ? Number(minPrice) : null;
+  const parsedMax = maxPrice !== undefined && maxPrice !== '' ? Number(maxPrice) : null;
+  if (
+    (parsedMin !== null && Number.isFinite(parsedMin) && parsedMin >= 0) ||
+    (parsedMax !== null && Number.isFinite(parsedMax) && parsedMax >= 0)
+  ) {
+    filter.price = {};
+    if (parsedMin !== null && Number.isFinite(parsedMin) && parsedMin >= 0) {
+      filter.price.$gte = parsedMin;
+    }
+    if (parsedMax !== null && Number.isFinite(parsedMax) && parsedMax >= 0) {
+      filter.price.$lte = parsedMax;
+    }
   }
 
   let sortOption = { _id: -1 };

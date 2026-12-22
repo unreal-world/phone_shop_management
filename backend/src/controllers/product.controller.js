@@ -5,6 +5,9 @@ const getProducts = asyncHandler(async (req, res) => {
   const canManageProducts = Boolean(req.user && ['ADMIN', 'STAFF'].includes(req.user.role));
   const products = await productService.getProducts({
     keyword: req.query.keyword,
+    brand: req.query.brand,
+    minPrice: req.query.minPrice,
+    maxPrice: req.query.maxPrice,
     sort: req.query.sort,
     isAdmin: canManageProducts,
   });
