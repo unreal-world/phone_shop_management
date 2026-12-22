@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import AdminRoute from './AdminRoute';
+import RoleRoute from './RoleRoute';
 
 import HomePage from '../pages/HomePage';
 import CartPage from '../pages/CartPage';
@@ -15,6 +16,7 @@ import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
 import ProductFormPage from '../pages/admin/ProductFormPage';
 import AdminOrdersPage from '../pages/admin/AdminOrdersPage';
 import StatisticsPage from '../pages/admin/StatisticsPage';
+import StaffManagementPage from '../pages/admin/StaffManagementPage';
 
 export default function AppRoutes() {
   return (
@@ -52,7 +54,17 @@ export default function AppRoutes() {
         }
       />
 
-      {/* Admin */}
+      {/* Admin & Staff */}
+      <Route
+        path="/admin/orders"
+        element={
+          <RoleRoute allowedRoles={['ADMIN', 'STAFF']}>
+            <AdminOrdersPage />
+          </RoleRoute>
+        }
+      />
+
+      {/* Admin only */}
       <Route
         path="/admin/products/add"
         element={
@@ -70,18 +82,18 @@ export default function AppRoutes() {
         }
       />
       <Route
-        path="/admin/orders"
-        element={
-          <AdminRoute>
-            <AdminOrdersPage />
-          </AdminRoute>
-        }
-      />
-      <Route
         path="/admin/statistics"
         element={
           <AdminRoute>
             <StatisticsPage />
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/staff"
+        element={
+          <AdminRoute>
+            <StaffManagementPage />
           </AdminRoute>
         }
       />

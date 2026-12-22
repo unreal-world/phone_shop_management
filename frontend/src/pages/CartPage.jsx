@@ -199,6 +199,8 @@ export default function CartPage() {
     }
   };
 
+  const isNewAddress = addresses.length === 0 || selectedAddressId === 'new';
+
   const handleCheckout = async (e) => {
     e.preventDefault();
     setErrorMessage('');
@@ -209,6 +211,12 @@ export default function CartPage() {
     }
     if (!phoneNumber.trim()) {
       errors.phoneNumber = 'Số điện thoại không được để trống!';
+    }
+    if (isNewAddress) {
+      if (!city.trim()) errors.city = 'Vui lòng nhập Thành phố / Tỉnh!';
+      if (!ward.trim()) errors.ward = 'Vui lòng nhập Phường / Xã!';
+      if (!street.trim()) errors.street = 'Vui lòng nhập Tên đường!';
+      if (!houseNumber.trim()) errors.houseNumber = 'Vui lòng nhập Số nhà!';
     }
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -222,10 +230,10 @@ export default function CartPage() {
         receiver: receiver.trim(),
         phoneNumber: phoneNumber.trim(),
         selectedAddressId,
-        city,
-        ward,
-        street,
-        houseNumber,
+        city: city.trim(),
+        ward: ward.trim(),
+        street: street.trim(),
+        houseNumber: houseNumber.trim(),
         paymentMethod,
         discountCode: discountCode.trim(),
       });
@@ -242,8 +250,6 @@ export default function CartPage() {
       setSubmitting(false);
     }
   };
-
-  const isNewAddress = addresses.length === 0 || selectedAddressId === 'new';
 
   const getEffectiveQty = (item) => {
     const raw = quantities[item.product._id];
@@ -474,7 +480,9 @@ export default function CartPage() {
                   </div>
 
                   <div className="checkout-group">
-                    <label className="field-label">Địa chỉ giao hàng</label>
+                    <label className="field-label">
+                      Địa chỉ giao hàng <span className="field-required">*</span>
+                    </label>
 
                     {addresses.length > 0 && (
                       <div className="address-radio-list">
@@ -492,7 +500,16 @@ export default function CartPage() {
                                 name="selectedAddressId"
                                 value={addr._id}
                                 checked={selected}
-                                onChange={() => setSelectedAddressId(addr._id)}
+                                onChange={() => {
+                                  setSelectedAddressId(addr._id);
+                                  setFieldErrors((p) => ({
+                                    ...p,
+                                    city: '',
+                                    ward: '',
+                                    street: '',
+                                    houseNumber: '',
+                                  }));
+                                }}
                               />
                               <span>
                                 {[addr.houseNumber, addr.street, addr.ward, addr.city]
@@ -522,38 +539,72 @@ export default function CartPage() {
 
                     {isNewAddress && (
                       <div className="new-address-grid">
-                        <input
-                          type="text"
-                          className="form-input"
-                          placeholder="Thành phố / Tỉnh"
-                          value={city}
-                          onChange={(e) => setCity(e.target.value)}
-                          required
-                        />
-                        <input
-                          type="text"
-                          className="form-input"
-                          placeholder="Phường / Xã"
-                          value={ward}
-                          onChange={(e) => setWard(e.target.value)}
-                          required
-                        />
-                        <input
-                          type="text"
-                          className="form-input"
-                          placeholder="Tên đường"
-                          value={street}
-                          onChange={(e) => setStreet(e.target.value)}
-                          required
-                        />
-                        <input
-                          type="text"
-                          className="form-input"
-                          placeholder="Số nhà"
-                          value={houseNumber}
-                          onChange={(e) => setHouseNumber(e.target.value)}
-                          required
-                        />
+                        <div>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Thành phố / Tỉnh *"
+                            value={city}
+                            onChange={(e) => {
+                              setCity(e.target.value);
+                              if (fieldErrors.city) setFieldErrors((p) => ({ ...p, city: '' }));
+                            }}
+                            required
+                          />
+                          {fieldErrors.city && (
+                            <div className="field-error">{fieldErrors.city}</div>
+                          )}
+                        </div>
+                        <div>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Phường / Xã *"
+                            value={ward}
+                            onChange={(e) => {
+                              setWard(e.target.value);
+                              if (fieldErrors.ward) setFieldErrors((p) => ({ ...p, ward: '' }));
+                            }}
+                            required
+                          />
+                          {fieldErrors.ward && (
+                            <div className="field-error">{fieldErrors.ward}</div>
+                          )}
+                        </div>
+                        <div>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Tên đường *"
+                            value={street}
+                            onChange={(e) => {
+                              setStreet(e.target.value);
+                              if (fieldErrors.street) setFieldErrors((p) => ({ ...p, street: '' }));
+                            }}
+                            required
+                          />
+                          {fieldErrors.street && (
+                            <div className="field-error">{fieldErrors.street}</div>
+                          )}
+                        </div>
+                        <div>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Số nhà *"
+                            value={houseNumber}
+                            onChange={(e) => {
+                              setHouseNumber(e.target.value);
+                              if (fieldErrors.houseNumber) {
+                                setFieldErrors((p) => ({ ...p, houseNumber: '' }));
+                              }
+                            }}
+                            required
+                          />
+                          {fieldErrors.houseNumber && (
+                            <div className="field-error">{fieldErrors.houseNumber}</div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

@@ -11,11 +11,13 @@ const NoDiscountStrategy = require('../strategy/discount/NoDiscountStrategy');
 const PaymentProcessorFactory = require('../factory/payment/PaymentProcessorFactory');
 const OrderNotificationSubject = require('../observer/ConcreteSubject/OrderNotificationSubject');
 const AdminObserver = require('../observer/ConcreteObserver/AdminObserver');
+const StaffObserver = require('../observer/ConcreteObserver/StaffObserver');
 const CustomerObserver = require('../observer/ConcreteObserver/CustomerObserver');
 
 // Đăng ký Observer 1 lần khi khởi tạo module (giống OrderServiceImpl constructor)
 const orderSubject = new OrderNotificationSubject();
 orderSubject.addObserver(new AdminObserver());
+orderSubject.addObserver(new StaffObserver());
 orderSubject.addObserver(new CustomerObserver());
 
 const attachOrderComputedFields = (order) => {
@@ -64,6 +66,12 @@ const createOrder = async (user, payload) => {
       street: typeof street === 'string' ? street.trim() : '',
       houseNumber: typeof houseNumber === 'string' ? houseNumber.trim() : '',
     };
+    if (!newAddr.city || !newAddr.ward || !newAddr.street || !newAddr.houseNumber) {
+      throw new AppError(
+        'Vui lòng nhập đầy đủ địa chỉ giao hàng (Thành phố/Tỉnh, Phường/Xã, Tên đường, Số nhà)!',
+        400
+      );
+    }
     userDoc.addresses.push(newAddr);
     await userDoc.save();
     addressSnapshot = newAddr;
@@ -73,11 +81,22 @@ const createOrder = async (user, payload) => {
       throw new AppError('Địa chỉ giao hàng không hợp lệ.', 400);
     }
     addressSnapshot = {
-      city: existingAddr.city,
-      ward: existingAddr.ward,
-      street: existingAddr.street,
-      houseNumber: existingAddr.houseNumber,
+      city: (existingAddr.city || '').trim(),
+      ward: (existingAddr.ward || '').trim(),
+      street: (existingAddr.street || '').trim(),
+      houseNumber: (existingAddr.houseNumber || '').trim(),
     };
+    if (
+      !addressSnapshot.city ||
+      !addressSnapshot.ward ||
+      !addressSnapshot.street ||
+      !addressSnapshot.houseNumber
+    ) {
+      throw new AppError(
+        'Địa chỉ đã lưu bị thiếu thông tin. Vui lòng chọn nhập địa chỉ mới đầy đủ!',
+        400
+      );
+    }
   }
 
   // Tính tổng tiền gốc & tạo items (embed OrderDetail)
@@ -162,6 +181,7 @@ const getAllOrders = async ({ keyword, sort }) => {
   const allOrders = await Order.find()
     .sort({ orderDate: -1 })
     .populate('user', 'username fullName email phoneNumber role')
+    .populate('updatedBy', 'username fullName role')
     .populate('items.product', 'productName image price');
 
   // Nhóm theo user như OrderController.listOrders để lọc & sắp xếp nhất quán
@@ -212,7 +232,7 @@ const getAllOrders = async ({ keyword, sort }) => {
   return result;
 };
 
-const updateOrderStatus = async (orderId, status) => {
+const updateOrderStatus = async (orderId, status, updatedByUserId = null) => {
   if (!isValidObjectId(orderId)) {
     throw new AppError('ID đơn hàng không hợp lệ!', 400);
   }
@@ -221,12 +241,14 @@ const updateOrderStatus = async (orderId, status) => {
     throw new AppError('Trạng thái đơn hàng không hợp lệ!', 400);
   }
 
-  const order = await Order.findByIdAndUpdate(
-    orderId,
-    { orderStatus: status },
-    { new: true }
-  )
+  const updateFields = { orderStatus: status };
+  if (updatedByUserId && isValidObjectId(updatedByUserId)) {
+    updateFields.updatedBy = updatedByUserId;
+  }
+
+  const order = await Order.findByIdAndUpdate(orderId, updateFields, { new: true })
     .populate('user', 'username fullName email phoneNumber role')
+    .populate('updatedBy', 'username fullName role')
     .populate('items.product', 'productName image price');
 
   if (!order) {

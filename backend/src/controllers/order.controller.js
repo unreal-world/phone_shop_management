@@ -36,7 +36,7 @@ const getAllOrders = asyncHandler(async (req, res) => {
 });
 
 const updateOrderStatus = asyncHandler(async (req, res) => {
-  const order = await orderService.updateOrderStatus(req.params.id, req.body.status);
+  const order = await orderService.updateOrderStatus(req.params.id, req.body.status, req.user._id);
   res.json({
     success: true,
     message: 'Đã cập nhật trạng thái đơn hàng thành công!',

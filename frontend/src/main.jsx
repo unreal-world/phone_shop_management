@@ -7,6 +7,7 @@ import './assets/css/product-form.css';
 import './assets/css/cart.css';
 import './assets/css/orders.css';
 import './assets/css/statistics.css';
+import './assets/css/staff.css';
 import App from './App';
 
 createRoot(document.getElementById('root')).render(

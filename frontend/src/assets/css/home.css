@@ -165,6 +165,20 @@
   text-transform: uppercase;
 }
 
+.header-role-tag {
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--primary-100);
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.header-role-tag--admin {
+  background: var(--primary);
+  color: #ffffff;
+}
+
 .header-logout-btn {
   display: inline-flex;
   align-items: center;

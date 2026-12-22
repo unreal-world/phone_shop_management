@@ -96,8 +96,13 @@ export default function AdminOrdersPage() {
     const newStatus = statusDrafts[orderId];
     try {
       const res = await orderApi.updateStatus(orderId, newStatus);
+      const updatedOrder = res.data?.data;
       setOrders((prev) =>
-        prev.map((o) => (o._id === orderId ? { ...o, orderStatus: newStatus } : o))
+        prev.map((o) =>
+          o._id === orderId
+            ? updatedOrder || { ...o, orderStatus: newStatus }
+            : o
+        )
       );
       setSuccessMessage(res.data?.message || 'Đã cập nhật trạng thái đơn hàng thành công!');
     } catch (err) {
@@ -252,6 +257,7 @@ export default function AdminOrdersPage() {
                         <th>SĐT</th>
                         <th>Địa chỉ</th>
                         <th>Trạng thái</th>
+                        <th>Người xử lý</th>
                         <th>Cập nhật</th>
                       </tr>
                     </thead>
@@ -312,6 +318,18 @@ export default function AdminOrdersPage() {
                           <td className="order-address-cell">{formatAddress(order.address)}</td>
                           <td>
                             <OrderStatusBadge status={order.orderStatus} />
+                          </td>
+                          <td>
+                            {order.updatedBy ? (
+                              <span className="order-handler-chip">
+                                {order.updatedBy.fullName?.trim() || order.updatedBy.username}
+                                <span className="order-handler-role">
+                                  {order.updatedBy.role === 'ADMIN' ? 'Admin' : 'NV'}
+                                </span>
+                              </span>
+                            ) : (
+                              <span style={{ color: 'var(--text-muted)' }}>—</span>
+                            )}
                           </td>
                           <td>
                             <form

@@ -3,8 +3,10 @@ const User = require('../models/User');
 const PasswordResetToken = require('../models/PasswordResetToken');
 const AppError = require('../utils/AppError');
 const generateToken = require('../utils/generateToken');
-const { isNonEmpty, isValidEmail } = require('../utils/validators');
+const { isNonEmpty, isValidEmail, isValidObjectId } = require('../utils/validators');
 const mailService = require('./mail.service');
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const sanitizeUser = (user) => {
   const obj = user.toObject ? user.toObject() : { ...user };
@@ -75,6 +77,10 @@ const login = async ({ username, password }) => {
   const isMatch = await user.comparePassword(password);
   if (!isMatch) {
     throw new AppError('Tên đăng nhập hoặc mật khẩu không đúng!', 401);
+  }
+
+  if (user.isActive === false) {
+    throw new AppError('Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên!', 403);
   }
 
   const token = generateToken(user);
@@ -210,6 +216,142 @@ const getUserAddresses = async (userId) => {
   return user.addresses || [];
 };
 
+const getStaffList = async ({ keyword } = {}) => {
+  const filter = { role: 'STAFF' };
+  if (isNonEmpty(keyword)) {
+    const regex = { $regex: escapeRegex(keyword.trim()), $options: 'i' };
+    filter.$or = [
+      { username: regex },
+      { fullName: regex },
+      { email: regex },
+      { phoneNumber: regex },
+    ];
+  }
+
+  const staffList = await User.find(filter).sort({ _id: -1 });
+  return staffList.map(sanitizeUser);
+};
+
+const createStaff = async ({ username, password, fullName, email, phoneNumber }) => {
+  if (!isNonEmpty(username)) {
+    throw new AppError('Tên đăng nhập không được để trống!', 400);
+  }
+  const cleanUsername = username.trim();
+
+  if (!password || typeof password !== 'string' || password.length === 0) {
+    throw new AppError('Mật khẩu không được để trống!', 400);
+  }
+
+  const existingUsername = await User.findOne({ username: cleanUsername });
+  if (existingUsername) {
+    throw new AppError('Tên đăng nhập đã tồn tại!', 400);
+  }
+
+  if (!isNonEmpty(fullName)) {
+    throw new AppError('Họ và tên nhân viên không được để trống!', 400);
+  }
+  const cleanFullName = fullName.trim();
+
+  if (!isNonEmpty(email)) {
+    throw new AppError('Email là bắt buộc!', 400);
+  }
+  const cleanEmail = email.trim().toLowerCase();
+
+  if (!isValidEmail(cleanEmail)) {
+    throw new AppError('Email không đúng định dạng chuẩn (ví dụ: staff@phonestore.com)!', 400);
+  }
+
+  const existingEmail = await User.findOne({ email: cleanEmail });
+  if (existingEmail) {
+    throw new AppError('Email đã được sử dụng!', 400);
+  }
+
+  const staff = await User.create({
+    username: cleanUsername,
+    password,
+    fullName: cleanFullName,
+    email: cleanEmail,
+    phoneNumber: typeof phoneNumber === 'string' ? phoneNumber.trim() : '',
+    role: 'STAFF',
+    isActive: true,
+  });
+
+  return sanitizeUser(staff);
+};
+
+const updateStaff = async (staffId, { fullName, email, phoneNumber, newPassword }) => {
+  if (!isValidObjectId(staffId)) {
+    throw new AppError('ID nhân viên không hợp lệ!', 400);
+  }
+
+  const staff = await User.findOne({ _id: staffId, role: 'STAFF' }).select('+password');
+  if (!staff) {
+    throw new AppError('Không tìm thấy tài khoản nhân viên!', 404);
+  }
+
+  if (fullName !== undefined) {
+    if (!isNonEmpty(fullName)) {
+      throw new AppError('Họ và tên nhân viên không được để trống!', 400);
+    }
+    staff.fullName = fullName.trim();
+  }
+
+  if (email !== undefined) {
+    if (!isNonEmpty(email)) {
+      throw new AppError('Email là bắt buộc!', 400);
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isValidEmail(cleanEmail)) {
+      throw new AppError('Email không đúng định dạng chuẩn!', 400);
+    }
+    if (cleanEmail !== staff.email) {
+      const existingEmail = await User.findOne({ email: cleanEmail, _id: { $ne: staffId } });
+      if (existingEmail) {
+        throw new AppError('Email đã được sử dụng!', 400);
+      }
+      staff.email = cleanEmail;
+    }
+  }
+
+  if (phoneNumber !== undefined) {
+    staff.phoneNumber = typeof phoneNumber === 'string' ? phoneNumber.trim() : '';
+  }
+
+  if (newPassword && typeof newPassword === 'string' && newPassword.length > 0) {
+    staff.password = newPassword;
+  }
+
+  await staff.save();
+  return sanitizeUser(staff);
+};
+
+const toggleStaffStatus = async (staffId, isActive) => {
+  if (!isValidObjectId(staffId)) {
+    throw new AppError('ID nhân viên không hợp lệ!', 400);
+  }
+
+  const staff = await User.findOne({ _id: staffId, role: 'STAFF' });
+  if (!staff) {
+    throw new AppError('Không tìm thấy tài khoản nhân viên!', 404);
+  }
+
+  staff.isActive = typeof isActive === 'boolean' ? isActive : !(staff.isActive !== false);
+  await staff.save();
+  return sanitizeUser(staff);
+};
+
+const deleteStaff = async (staffId) => {
+  if (!isValidObjectId(staffId)) {
+    throw new AppError('ID nhân viên không hợp lệ!', 400);
+  }
+
+  const staff = await User.findOneAndDelete({ _id: staffId, role: 'STAFF' });
+  if (!staff) {
+    throw new AppError('Không tìm thấy tài khoản nhân viên!', 404);
+  }
+  return sanitizeUser(staff);
+};
+
 module.exports = {
   register,
   login,
@@ -220,4 +362,9 @@ module.exports = {
   resetPassword,
   updateProfile,
   getUserAddresses,
+  getStaffList,
+  createStaff,
+  updateStaff,
+  toggleStaffStatus,
+  deleteStaff,
 };

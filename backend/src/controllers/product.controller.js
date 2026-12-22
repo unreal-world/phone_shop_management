@@ -2,11 +2,11 @@ const asyncHandler = require('../utils/asyncHandler');
 const productService = require('../services/product.service');
 
 const getProducts = asyncHandler(async (req, res) => {
-  const isAdmin = Boolean(req.user && req.user.role === 'ADMIN');
+  const canManageProducts = Boolean(req.user && ['ADMIN', 'STAFF'].includes(req.user.role));
   const products = await productService.getProducts({
     keyword: req.query.keyword,
     sort: req.query.sort,
-    isAdmin,
+    isAdmin: canManageProducts,
   });
 
   res.json({

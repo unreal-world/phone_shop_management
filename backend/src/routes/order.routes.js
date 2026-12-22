@@ -9,7 +9,7 @@ router.use(verifyToken);
 
 router.post('/', orderController.createOrder);
 router.get('/my', orderController.getMyOrders);
-router.get('/', authorize('ADMIN'), orderController.getAllOrders);
-router.put('/:id/status', authorize('ADMIN'), orderController.updateOrderStatus);
+router.get('/', authorize('ADMIN', 'STAFF'), orderController.getAllOrders);
+router.put('/:id/status', authorize('ADMIN', 'STAFF'), orderController.updateOrderStatus);
 
 module.exports = router;

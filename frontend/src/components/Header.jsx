@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
 export default function Header() {
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, isStaff, isManager, logout } = useAuth();
   const { itemCount } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,7 +42,7 @@ export default function Header() {
         </Link>
 
         <nav className="header-nav" aria-label="Điều hướng chính">
-          {(!isAuthenticated || !isAdmin) && (
+          {(!isAuthenticated || !isManager) && (
             <Link to="/cart" className="header-cart-btn">
               <svg
                 width="17"
@@ -67,7 +67,7 @@ export default function Header() {
 
           {isAuthenticated ? (
             <>
-              {!isAdmin && (
+              {!isManager && (
                 <Link
                   to="/my-orders"
                   className={`nav-link${isActive('/my-orders') ? ' nav-link--active' : ''}`}
@@ -76,13 +76,22 @@ export default function Header() {
                 </Link>
               )}
 
+              {isManager && (
+                <Link
+                  to="/admin/orders"
+                  className={`nav-link${isActive('/admin/orders') ? ' nav-link--active' : ''}`}
+                >
+                  Quản lý đơn hàng
+                </Link>
+              )}
+
               {isAdmin && (
                 <>
                   <Link
-                    to="/admin/orders"
-                    className={`nav-link${isActive('/admin/orders') ? ' nav-link--active' : ''}`}
+                    to="/admin/staff"
+                    className={`nav-link${isActive('/admin/staff') ? ' nav-link--active' : ''}`}
                   >
-                    Quản lý đơn hàng
+                    Nhân viên
                   </Link>
                   <Link
                     to="/admin/statistics"
@@ -98,6 +107,11 @@ export default function Header() {
               <Link to="/profile" className="header-user-chip" title="Quản lý tài khoản">
                 <span className="header-user-avatar">{avatarLetter}</span>
                 <span>{displayName}</span>
+                {(isAdmin || isStaff) && (
+                  <span className={`header-role-tag${isAdmin ? ' header-role-tag--admin' : ''}`}>
+                    {isAdmin ? 'Admin' : 'NV'}
+                  </span>
+                )}
               </Link>
 
               <button type="button" onClick={handleLogout} className="header-logout-btn">

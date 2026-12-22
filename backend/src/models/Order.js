@@ -68,6 +68,11 @@ const orderSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    updatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   {
     versionKey: false,

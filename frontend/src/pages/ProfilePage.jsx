@@ -68,6 +68,8 @@ export default function ProfilePage() {
 
   const displayName = user?.fullName?.trim() ? user.fullName : user?.username;
   const avatarLetter = (displayName || 'U').trim().charAt(0).toUpperCase();
+  const roleLabel =
+    user?.role === 'ADMIN' ? 'Quản trị viên' : user?.role === 'STAFF' ? 'Nhân viên' : 'Khách hàng';
 
   return (
     <div className="app-shell">
@@ -89,7 +91,10 @@ export default function ProfilePage() {
             <div className="profile-avatar-lg">{avatarLetter}</div>
             <div>
               <h2>{displayName}</h2>
-              <span className="profile-username-badge">@{user?.username}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span className="profile-username-badge">@{user?.username}</span>
+                <span className="profile-username-badge">{roleLabel}</span>
+              </div>
             </div>
           </div>
 

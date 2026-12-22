@@ -8,7 +8,7 @@ import { useCart } from '../context/CartContext';
 import { formatVND, getImageUrl, getErrorMessage } from '../utils/format';
 
 export default function HomePage() {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, isStaff, isManager } = useAuth();
   const { addToCart } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
@@ -57,7 +57,7 @@ export default function HomePage() {
 
   useEffect(() => {
     fetchProducts();
-  }, [fetchProducts, isAdmin]);
+  }, [fetchProducts, isManager]);
 
   useEffect(() => {
     if (!keywordParam.trim() && !sortParam) return;
@@ -73,7 +73,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [keywordParam, sortParam, isAdmin]);
+  }, [keywordParam, sortParam, isManager]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -145,6 +145,8 @@ export default function HomePage() {
             <h1 className="hero-title" style={{ margin: 0 }}>
               {isAdmin
                 ? 'Quản lý kho điện thoại PhoneStore'
+                : isStaff
+                ? 'Theo dõi sản phẩm & tồn kho PhoneStore'
                 : 'Khám phá smartphone mới nhất tại PhoneStore'}
             </h1>
           </div>
@@ -325,53 +327,55 @@ export default function HomePage() {
                       </span>
                     </div>
 
-                    {isAdmin && <div className="product-admin-id">ID: {p._id}</div>}
+                    {isManager && <div className="product-admin-id">ID: {p._id}</div>}
 
-                    <div className="product-actions">
-                      {isAdmin ? (
-                        <>
-                          <Link
-                            to={`/admin/products/edit/${p._id}`}
-                            className="btn btn-soft-primary btn-sm"
-                          >
-                            Sửa
-                          </Link>
+                    {!isStaff && (
+                      <div className="product-actions">
+                        {isAdmin ? (
+                          <>
+                            <Link
+                              to={`/admin/products/edit/${p._id}`}
+                              className="btn btn-soft-primary btn-sm"
+                            >
+                              Sửa
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProduct(p._id)}
+                              className="btn btn-soft-danger btn-sm"
+                            >
+                              Xóa
+                            </button>
+                          </>
+                        ) : outOfStock ? (
+                          <button type="button" className="btn btn-secondary" disabled>
+                            Tạm hết hàng
+                          </button>
+                        ) : (
                           <button
                             type="button"
-                            onClick={() => handleDeleteProduct(p._id)}
-                            className="btn btn-soft-danger btn-sm"
+                            onClick={() => handleAddToCart(p._id)}
+                            className="btn btn-primary"
                           >
-                            Xóa
+                            <svg
+                              width="16"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <circle cx="9" cy="21" r="1" />
+                              <circle cx="20" cy="21" r="1" />
+                              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                            </svg>
+                            <span>Thêm vào giỏ hàng</span>
                           </button>
-                        </>
-                      ) : outOfStock ? (
-                        <button type="button" className="btn btn-secondary" disabled>
-                          Tạm hết hàng
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleAddToCart(p._id)}
-                          className="btn btn-primary"
-                        >
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <circle cx="9" cy="21" r="1" />
-                            <circle cx="20" cy="21" r="1" />
-                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-                          </svg>
-                          <span>Thêm vào giỏ hàng</span>
-                        </button>
-                      )}
-                    </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </article>
               );

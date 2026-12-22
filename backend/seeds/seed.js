@@ -94,10 +94,27 @@ const seed = async () => {
         email: 'admin@phonestore.com',
         phoneNumber: '0987654321',
         role: 'ADMIN',
+        isActive: true,
       });
       console.log('Seeded default admin account (admin / admin123)');
     } else {
       console.log('Admin account already exists, skipped.');
+    }
+
+    const existingStaff = await User.findOne({ username: 'nv01' });
+    if (!existingStaff) {
+      await User.create({
+        username: 'nv01',
+        password: 'nv01',
+        fullName: 'Nhân viên 01',
+        email: 'nv01@phonestore.com',
+        phoneNumber: '0912345678',
+        role: 'STAFF',
+        isActive: true,
+      });
+      console.log('Seeded default staff account (nv01 / nv01)');
+    } else {
+      console.log('Staff account already exists, skipped.');
     }
 
     let insertedCount = 0;
