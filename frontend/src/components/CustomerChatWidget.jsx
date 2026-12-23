@@ -11,19 +11,17 @@ const formatTime = (dateInput) => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-export default function CustomerChatWidget() {
+export default function CustomerChatWidget({ open, onClose }) {
   const { user, isAuthenticated, isManager } = useAuth();
   const {
     socket,
     connected,
-    unreadChatCount,
     setUnreadChatCount,
     sendMessage,
     markAsRead,
     emitTyping,
   } = useChat();
 
-  const [open, setOpen] = useState(false);
   const [conversation, setConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -112,7 +110,7 @@ export default function CustomerChatWidget() {
     };
   }, []);
 
-  if (!isAuthenticated || isManager) {
+  if (!isAuthenticated || isManager || !open) {
     return null;
   }
 
@@ -159,131 +157,42 @@ export default function CustomerChatWidget() {
   };
 
   return (
-    <div className="chat-widget-root">
-      {open && (
-        <section className="chat-widget-window" aria-label="Hỗ trợ trực tuyến">
-          <header className="chat-widget-header">
-            <div className="chat-widget-header-info">
-              <span className="chat-widget-avatar" aria-hidden="true">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-              </span>
-              <div>
-                <h4>Hỗ trợ PhoneStore</h4>
-                <span className="chat-widget-status">
-                  <span
-                    className={`chat-status-dot${connected ? ' chat-status-dot--online' : ''}`}
-                  />
-                  {connected ? 'Nhân viên sẵn sàng hỗ trợ' : 'Đang kết nối...'}
-                </span>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="chat-widget-close"
-              onClick={() => setOpen(false)}
-              aria-label="Đóng khung chat"
+    <section className="chat-widget-window" aria-label="Hỗ trợ trực tuyến">
+      <header className="chat-widget-header">
+        <div className="chat-widget-header-info">
+          <span className="chat-widget-avatar" aria-hidden="true">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             >
-              ×
-            </button>
-          </header>
-
-          <div className="chat-widget-body">
-            {error && <div className="chat-inline-error">{error}</div>}
-
-            {loading && messages.length === 0 ? (
-              <div className="chat-empty-state">Đang tải tin nhắn...</div>
-            ) : messages.length === 0 ? (
-              <div className="chat-empty-state">
-                <p>
-                  Xin chào <strong>{user?.fullName?.trim() || user?.username}</strong>!
-                </p>
-                <span>Hãy nhắn cho nhân viên PhoneStore nếu bạn cần tư vấn sản phẩm hoặc đơn hàng.</span>
-              </div>
-            ) : (
-              messages.map((msg) => {
-                const isMine = msg.senderRole === 'CUSTOMER';
-                const senderName = msg.sender?.fullName?.trim() || msg.sender?.username || 'Hỗ trợ';
-                return (
-                  <div
-                    key={msg._id}
-                    className={`chat-bubble-row${isMine ? ' chat-bubble-row--mine' : ''}`}
-                  >
-                    {!isMine && (
-                      <div className="chat-sender-label">
-                        {senderName}
-                        <span className="chat-sender-role">
-                          {msg.senderRole === 'ADMIN' ? 'Admin' : 'NV'}
-                        </span>
-                      </div>
-                    )}
-                    <div className={`chat-bubble${isMine ? ' chat-bubble--mine' : ''}`}>
-                      <p>{msg.content}</p>
-                      <span className="chat-bubble-time">{formatTime(msg.createdAt)}</span>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-
-            {staffTyping && <div className="chat-typing-indicator">{staffTyping}</div>}
-            <div ref={messagesEndRef} />
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+          </span>
+          <div>
+            <h4>Hỗ trợ PhoneStore</h4>
+            <span className="chat-widget-status">
+              <span
+                className={`chat-status-dot${connected ? ' chat-status-dot--online' : ''}`}
+              />
+              {connected ? 'Nhân viên sẵn sàng hỗ trợ' : 'Đang kết nối...'}
+            </span>
           </div>
-
-          <form onSubmit={handleSubmit} className="chat-widget-form">
-            <input
-              type="text"
-              className="form-input chat-widget-input"
-              placeholder="Nhập tin nhắn cần hỗ trợ..."
-              value={input}
-              onChange={handleInputChange}
-              maxLength={2000}
-            />
-            <button
-              type="submit"
-              className="btn btn-primary chat-send-btn"
-              disabled={!input.trim() || sending}
-              aria-label="Gửi tin nhắn"
-            >
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <line x1="22" y1="2" x2="11" y2="13" />
-                <polygon points="22 2 15 22 11 13 2 9 22 2" />
-              </svg>
-            </button>
-          </form>
-        </section>
-      )}
-
-      <button
-        type="button"
-        className={`chat-fab-btn${open ? ' chat-fab-btn--open' : ''}`}
-        onClick={() => setOpen((prev) => !prev)}
-        aria-label={open ? 'Đóng chat hỗ trợ' : 'Mở chat hỗ trợ'}
-        title="Chat với nhân viên hỗ trợ"
-      >
-        {open ? (
+        </div>
+        <button
+          type="button"
+          className="chat-widget-close"
+          onClick={onClose}
+          aria-label="Đóng khung chat"
+        >
           <svg
-            width="22"
-            height="22"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -294,10 +203,69 @@ export default function CustomerChatWidget() {
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
+        </button>
+      </header>
+
+      <div className="chat-widget-body">
+        {error && <div className="chat-inline-error">{error}</div>}
+
+        {loading && messages.length === 0 ? (
+          <div className="chat-empty-state">Đang tải tin nhắn...</div>
+        ) : messages.length === 0 ? (
+          <div className="chat-empty-state">
+            <p>
+              Xin chào <strong>{user?.fullName?.trim() || user?.username}</strong>!
+            </p>
+            <span>Hãy nhắn cho nhân viên PhoneStore nếu bạn cần tư vấn sản phẩm hoặc đơn hàng.</span>
+          </div>
         ) : (
+          messages.map((msg) => {
+            const isMine = msg.senderRole === 'CUSTOMER';
+            const senderName = msg.sender?.fullName?.trim() || msg.sender?.username || 'Hỗ trợ';
+            return (
+              <div
+                key={msg._id}
+                className={`chat-bubble-row${isMine ? ' chat-bubble-row--mine' : ''}`}
+              >
+                {!isMine && (
+                  <div className="chat-sender-label">
+                    {senderName}
+                    <span className="chat-sender-role">
+                      {msg.senderRole === 'ADMIN' ? 'Admin' : 'NV'}
+                    </span>
+                  </div>
+                )}
+                <div className={`chat-bubble${isMine ? ' chat-bubble--mine' : ''}`}>
+                  <p>{msg.content}</p>
+                  <span className="chat-bubble-time">{formatTime(msg.createdAt)}</span>
+                </div>
+              </div>
+            );
+          })
+        )}
+
+        {staffTyping && <div className="chat-typing-indicator">{staffTyping}</div>}
+        <div ref={messagesEndRef} />
+      </div>
+
+      <form onSubmit={handleSubmit} className="chat-widget-form">
+        <input
+          type="text"
+          className="form-input chat-widget-input"
+          placeholder="Nhập tin nhắn cần hỗ trợ..."
+          value={input}
+          onChange={handleInputChange}
+          maxLength={2000}
+        />
+        <button
+          type="submit"
+          className="btn btn-primary chat-send-btn"
+          disabled={!input.trim() || sending}
+          aria-label="Gửi tin nhắn"
+        >
           <svg
-            width="23"
-            height="23"
+            width="17"
+            height="17"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -305,15 +273,11 @@ export default function CustomerChatWidget() {
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
           </svg>
-        )}
-        {!open && unreadChatCount > 0 && (
-          <span className="chat-fab-badge">
-            {unreadChatCount > 9 ? '9+' : unreadChatCount}
-          </span>
-        )}
-      </button>
-    </div>
+        </button>
+      </form>
+    </section>
   );
 }

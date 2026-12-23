@@ -212,8 +212,8 @@ export default function HomePage() {
   };
 
   const handleBrandSelect = (brandName) => {
+    setKeywordInput('');
     const next = {};
-    if (keywordInput.trim()) next.keyword = keywordInput.trim();
     const isSame = brandParam.toLowerCase() === brandName.toLowerCase();
     if (brandName && !isSame) next.brand = brandName;
     if (sortParam) next.sort = sortParam;
